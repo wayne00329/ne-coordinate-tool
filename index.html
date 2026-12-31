@@ -220,6 +220,8 @@
   .mode-summary b{color:var(--ink)}
   .segmented.small{grid-template-columns:repeat(2,1fr);max-width:520px}
   .segmented.small button{min-height:48px;font-size:15px}
+  .segmented.triple{grid-template-columns:repeat(3,1fr);max-width:none}
+  .segmented.triple button{font-size:15px}
   .offset-group{margin-top:16px}
   .offset-group:first-child{margin-top:0}
   .offset-label{display:block;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:7px;letter-spacing:.04em}
@@ -374,6 +376,8 @@
     .summary{grid-template-columns:repeat(2,1fr)}
     .segmented{grid-template-columns:repeat(2,1fr)}
     .segmented.small{grid-template-columns:repeat(2,1fr)}
+    .segmented.triple{grid-template-columns:1fr}
+    .segmented.triple button{min-height:52px}
     .stat .v{font-size:17px}
     .mid-strip .copy-btn{margin-left:0;width:100%}
     .decimals{margin-left:0;width:100%}
@@ -402,7 +406,7 @@
 
   <header class="hero">
     <h1>沿著一條線，<span class="hl">劃出新座標</span></h1>
-    <p>可以只算<b>兩點之間</b>，也可以一次放入<b>一串座標連成一條線</b>，整條一起算。用<b>定距</b>、<b>等分</b>、<b>中間點</b>算出每段中間的新座標，或從原座標<b>偏移指定距離</b>，<b>劃分方式可以同時選多種</b>、結果合併成一份清單；填了<b>原座標高程 H</b>，新座標的高程會從原高程小幅微調、相差不大。結果可一鍵複製貼到 Excel 或 LINE。</p>
+    <p>可以只算<b>兩點之間</b>，也可以一次放入<b>一串座標連成一條線</b>，整條一起算。用<b>定距</b>、<b>等分</b>、<b>中間點</b>算出每段中間的新座標，或從原座標<b>偏移指定距離</b>（含往上一點與下一點<b>兩側同時偏移</b>），<b>劃分方式可以同時選多種</b>、結果合併成一份清單；填了<b>原座標高程 H</b>，新座標的高程會從原高程小幅微調、相差不大。結果可一鍵複製貼到 Excel 或 LINE。</p>
   </header>
 
   <!-- 1. inputs -->
@@ -603,9 +607,10 @@
 
       <div class="offset-group">
         <span class="offset-label">偏移方向怎麼定</span>
-        <div class="segmented small" role="group" aria-label="偏移方向方式">
+        <div class="segmented small triple" role="group" aria-label="偏移方向方式">
           <button type="button" data-offset-dir="azimuth" aria-pressed="true">方位角 ＋ 距離<small>北 0°、東 90°、南 180°、西 270°</small></button>
-          <button type="button" data-offset-dir="perp" aria-pressed="false"><span id="perpTitle">垂直 A→B 左右偏移</span><small id="perpSub">面向 A→B 分左側／右側</small></button>
+          <button type="button" data-offset-dir="perp" aria-pressed="false"><span id="perpTitle">垂直 A→B 左右偏移</span><small id="perpSub">面向 A→B 分左側／右側，可兩側同時</small></button>
+          <button type="button" data-offset-dir="along" aria-pressed="false">往上一點／下一點<small>原始座標兩側同時偏移</small></button>
         </div>
       </div>
 
@@ -651,6 +656,16 @@
         <div class="chips" id="offsetSideChips" aria-label="偏移側別">
           <button type="button" class="chip" data-offset-side="left" aria-pressed="true">左側</button>
           <button type="button" class="chip" data-offset-side="right" aria-pressed="false">右側</button>
+          <button type="button" class="chip" data-offset-side="both" aria-pressed="false">左右兩側同時</button>
+        </div>
+      </div>
+
+      <div class="offset-group" id="offsetAlongWrap" hidden>
+        <span class="offset-label">往哪一側（以原始座標為中心，沿連線往相鄰點的方向）</span>
+        <div class="chips" id="offsetAlongChips" aria-label="往上一點或下一點偏移">
+          <button type="button" class="chip" data-offset-along="both" aria-pressed="true">兩側同時（上一點＋下一點）</button>
+          <button type="button" class="chip" data-offset-along="prev" aria-pressed="false">只往上一點</button>
+          <button type="button" class="chip" data-offset-along="next" aria-pressed="false">只往下一點</button>
         </div>
       </div>
 
@@ -740,10 +755,10 @@
     高程先以同樣比例在兩端原高程之間線性內插（只填一端時以該高程為基準），
     再加上不超過所選幅度（預設 ±2 cm）的平滑微調，越靠近起終點微調越小，起終點原高程不變。
     偏移：新座標 <code>N = N<sub>原</sub> + 距離 × cos(方位角)</code>、<code>E = E<sub>原</sub> + 距離 × sin(方位角)</code>；
-    垂直左右偏移的方位角為 A→B 方位角 ∓ 90°（左側減 90°、右側加 90°），偏移點高程與原座標相同。
+    垂直左右偏移的方位角為 A→B 方位角 ∓ 90°（左側減 90°、右側加 90°），可選左右兩側同時各產生一點；往上一點／下一點偏移是沿連線朝相鄰原座標移動指定距離，選兩側同時會在原始座標前後各產生一點，起點往上一點、終點往下一點則沿線往外延伸。偏移點高程與原座標相同。
     多點連線：先照順序連成一條折線，每段各自線性內插，清單的「累計里程」是從第一個原點沿整條線走到該點的距離；
     定距可選每段重新起算，或沿整條累計里程連續排點；等分與中間點是每段各自劃分；
-    全部原點垂直偏移時，轉折點以相鄰兩段的平均行進方向取垂直方向，偏移距離仍是離原點的實際距離。
+    全部原點垂直偏移時，轉折點以相鄰兩段的平均行進方向取垂直方向，偏移距離仍是離原點的實際距離；往上一點／下一點偏移時，每個原點朝它前後相鄰原點的方向各偏移一點（兩側同時時），起點與終點缺的那一側沿線往外延伸。
     同時選多種劃分方式時，各方式算出的點合併成一份清單，位置重疊的點只列一次，備註會標明是哪幾種方式算出來的；偏移點列在線上的點之後。
   </p>
 </main>
@@ -771,8 +786,9 @@
     elevTweak: true,
     offsetBase: "a",       // a | b | both | mid
     offsetBasePoly: "all", // all | start | end | mid
-    offsetDir: "azimuth",  // azimuth | perp
-    offsetSide: "left",    // left | right (facing direction of travel)
+    offsetDir: "azimuth",  // azimuth | perp | along（往上一點／下一點）
+    offsetSide: "left",    // left | right | both（垂直偏移，面向行進方向）
+    offsetAlong: "both",   // both | prev | next（沿連線往相鄰點，預設兩側同時）
     elevSeed: 20261230,
     polyPoints: POLY_EXAMPLE.map(function(p){ return { name:p.name, n:p.n, e:p.e, h:p.h }; }),
     points: [],            // last computed points
@@ -832,6 +848,37 @@
     var deg = Math.atan2(dE, dN) * 180 / Math.PI;
     if (deg < 0) deg += 360;
     return deg;
+  }
+  // 一個原座標要產生幾個偏移點、各往哪個方向：
+  // 方位角一種；垂直可左／右／左右兩側同時；沿連線可往上一點／下一點／兩側同時。
+  // base 需帶 travelAz（行進方向）、prevAz（往上一點）、nextAz（往下一點）。
+  // 兩側同時與沿連線偏移時距離取絕對值，讓標籤方向與實際位置一致。
+  function offsetVariants(base, oDist, fixedAz){
+    var variants = [];
+    if (state.offsetDir === "azimuth"){
+      variants.push({ group:"azimuth", dirText:"方位角 " + fmt(fixedAz, 2) + "°",
+                      shortSuffix:"偏移點", az:fixedAz, dist:oDist });
+    } else if (state.offsetDir === "perp"){
+      var sides = state.offsetSide === "both" ? ["left", "right"] : [state.offsetSide];
+      sides.forEach(function(side){
+        variants.push({ group:side,
+                        dirText:side === "left" ? "左側" : "右側",
+                        shortSuffix:side === "left" ? "左側偏移" : "右側偏移",
+                        az:base.travelAz + (side === "left" ? -90 : 90),
+                        dist:state.offsetSide === "both" ? Math.abs(oDist) : oDist });
+      });
+    } else { // along：往上一點／下一點
+      var dirs = state.offsetAlong === "both" ? ["prev", "next"] : [state.offsetAlong];
+      dirs.forEach(function(dir){
+        variants.push({ group:dir,
+                        dirText:dir === "prev" ? "往上一點" : "往下一點",
+                        shortSuffix:dir === "prev" ? "往上一點" : "往下一點",
+                        az:dir === "prev" ? base.prevAz : base.nextAz,
+                        dist:Math.abs(oDist) });
+      });
+    }
+    variants.forEach(function(v){ v.az = ((v.az % 360) + 360) % 360; });
+    return variants;
   }
   function toDms(deg){
     var d = Math.floor(deg);
@@ -1037,8 +1084,10 @@
       if (isNaN(oDist) || oDist === 0){
         errors.push("偏移：偏移距離要填不等於 0 的數字（公尺），這一項先跳過；填負數等於往反方向偏移。");
         els.offsetNote.textContent = "偏移距離填好後，這裡會說明偏移的結果。";
-      } else if (state.offsetDir === "perp"){
+      } else if (state.offsetDir === "perp" && state.offsetSide !== "both"){
         oAz = azAB + (state.offsetSide === "left" ? -90 : 90);
+      } else if (state.offsetDir !== "azimuth"){
+        oAz = azAB; // 兩側同時／往上一點下一點：實際方位角逐點算，這裡只當佔位
       } else {
         oAz = parseNum(els.offsetAz.value);
         if (isNaN(oAz)){
@@ -1053,40 +1102,67 @@
         var rad = oAz * Math.PI / 180;
         var oDN = oDist * Math.cos(rad), oDE = oDist * Math.sin(rad);
         var dirText = state.offsetDir === "perp"
-          ? (state.offsetSide === "left" ? "左側" : "右側")
-          : "方位角 " + fmt(oAz, 2) + "°";
+          ? (state.offsetSide === "both" ? "左右兩側" : state.offsetSide === "left" ? "左側" : "右側")
+          : state.offsetDir === "along"
+            ? (state.offsetAlong === "both" ? "上一點與下一點兩側"
+               : state.offsetAlong === "prev" ? "往上一點" : "往下一點")
+            : "方位角 " + fmt(oAz, 2) + "°";
         var bases = [];
         if (state.offsetBase === "a" || state.offsetBase === "both")
-          bases.push({ key:"a", name:"起點 A", short:"A", n:A.n, e:A.e, h:hasAH ? A.h : null, t:0 });
+          bases.push({ key:"a", name:"起點 A", short:"A", n:A.n, e:A.e, h:hasAH ? A.h : null, t:0,
+                       travelAz:azAB, prevAz:azAB + 180, nextAz:azAB });
         if (state.offsetBase === "b" || state.offsetBase === "both")
-          bases.push({ key:"b", name:"終點 B", short:"B", n:B.n, e:B.e, h:hasBH ? B.h : null, t:1 });
+          bases.push({ key:"b", name:"終點 B", short:"B", n:B.n, e:B.e, h:hasBH ? B.h : null, t:1,
+                       travelAz:azAB, prevAz:azAB + 180, nextAz:azAB });
         if (state.offsetBase === "mid")
-          bases.push({ key:"mid", name:"中間點", short:"中間點", n:mid.n, e:mid.e, h:mid.h, t:0.5 });
+          bases.push({ key:"mid", name:"中間點", short:"中間點", n:mid.n, e:mid.e, h:mid.h, t:0.5,
+                       travelAz:azAB, prevAz:azAB + 180, nextAz:azAB });
 
         push(0, "start");
         if (state.offsetBase === "mid") push(dist/2, "mid");
         push(dist, "end");
         bases.forEach(function(base){
-          offsetList.push({
-            s: Math.abs(oDist), kind:"offset", t: base.t, sources: [],
-            n: base.n + oDN, e: base.e + oDE,
-            h: base.h, hBase: base.h, hTweak: 0,
-            hProvided: base.key !== "mid" && base.h != null,
-            baseN: base.n, baseE: base.e,
-            label: base.short + " 偏移・" + dirText,
-            shortLabel: base.short + "偏移點",
-            distLabel: "偏移 " + fmt(Math.abs(oDist),3) + " m"
+          offsetVariants(base, oDist, oAz).forEach(function(v){
+            var vRad = v.az * Math.PI / 180;
+            offsetList.push({
+              s: Math.abs(v.dist), kind:"offset", t: base.t, sources: [],
+              n: base.n + v.dist * Math.cos(vRad), e: base.e + v.dist * Math.sin(vRad),
+              h: base.h, hBase: base.h, hTweak: 0,
+              hProvided: base.key !== "mid" && base.h != null,
+              baseN: base.n, baseE: base.e, offsetGroup: v.group,
+              label: base.short + " 偏移・" + v.dirText,
+              shortLabel: base.short + v.shortSuffix,
+              distLabel: "偏移 " + fmt(Math.abs(v.dist),3) + " m"
+            });
           });
         });
         var baseNames = bases.map(function(b){ return b.name; }).join("與");
-        els.offsetNote.innerHTML =
-          "從<b>" + baseNames + "</b>往<b>" + dirText + "</b>偏移 <b>" + fmt(Math.abs(oDist),3) + " m</b>" +
-          (oDist < 0 ? "（距離填負數，實際往反方向）" : "") +
-          "，偏移方位角 <b>" + fmt(oAz,2) + "°</b>，座標變化 ΔN <b>" + signed(oDN,3) + " m</b>、ΔE <b>" + signed(oDE,3) + " m</b>。" +
-          (state.offsetDir === "perp"
-            ? "左／右以面向 A→B 為準（A→B 方位角 " + fmt(azAB,2) + "°）。"
-            : "") +
-          "偏移點高程與原座標相同。";
+        if (state.offsetDir === "along"){
+          els.offsetNote.innerHTML =
+            "從<b>" + baseNames + "</b>" +
+            (state.offsetAlong === "both" ? "往<b>上一點與下一點兩側同時</b>偏移"
+             : state.offsetAlong === "prev" ? "往<b>上一點方向</b>偏移" : "往<b>下一點方向</b>偏移") +
+            " <b>" + fmt(Math.abs(oDist),3) + " m</b>，共 <b>" + offsetList.length + " 個</b>偏移點。" +
+            (state.offsetBase === "mid"
+              ? "中間點的上一點是起點 A、下一點是終點 B。"
+              : "起點 A 沒有上一點，往上一點就是沿 B→A 方向往外延伸；終點 B 沒有下一點，往下一點就是沿 A→B 方向往外延伸。") +
+            "偏移距離以絕對值計算，偏移點高程與原座標相同。";
+        } else if (state.offsetDir === "perp" && state.offsetSide === "both"){
+          els.offsetNote.innerHTML =
+            "從<b>" + baseNames + "</b>往<b>左右兩側同時</b>偏移 <b>" + fmt(Math.abs(oDist),3) + " m</b>，共 <b>" +
+            offsetList.length + " 個</b>偏移點。左側方位角 <b>" + fmt(((azAB - 90) % 360 + 360) % 360,2) +
+            "°</b>、右側方位角 <b>" + fmt(((azAB + 90) % 360 + 360) % 360,2) +
+            "°</b>（左／右以面向 A→B 為準，A→B 方位角 " + fmt(azAB,2) + "°）。偏移點高程與原座標相同。";
+        } else {
+          els.offsetNote.innerHTML =
+            "從<b>" + baseNames + "</b>往<b>" + dirText + "</b>偏移 <b>" + fmt(Math.abs(oDist),3) + " m</b>" +
+            (oDist < 0 ? "（距離填負數，實際往反方向）" : "") +
+            "，偏移方位角 <b>" + fmt(oAz,2) + "°</b>，座標變化 ΔN <b>" + signed(oDN,3) + " m</b>、ΔE <b>" + signed(oDE,3) + " m</b>。" +
+            (state.offsetDir === "perp"
+              ? "左／右以面向 A→B 為準（A→B 方位角 " + fmt(azAB,2) + "°）。"
+              : "") +
+            "偏移點高程與原座標相同。";
+        }
         els.offsetAzRef.textContent = "目前 A→B 方位角 " + fmt(azAB,2) + "°，B→A " + fmt((azAB+180)%360,2) + "°";
       }
     }
@@ -1372,7 +1448,7 @@
         errors.push("偏移：偏移距離要填不等於 0 的數字（公尺），這一項先跳過；填負數等於往反方向偏移。");
         els.offsetNote.textContent = "偏移距離填好後，這裡會說明偏移的結果。";
         offsetBad = true;
-      } else if (state.offsetDir !== "perp"){
+      } else if (state.offsetDir === "azimuth"){
         fixedAz = parseNum(els.offsetAz.value);
         if (isNaN(fixedAz)){
           errors.push("偏移：方位角要填數字（度），北 0°、東 90°、南 180°、西 270°，這一項先跳過。");
@@ -1402,42 +1478,73 @@
             var c = controls[ci], vp = vertexPoint(ci);
             bases.push({ name:(ci === 0 ? "起點 " : ci === controls.length - 1 ? "終點 " : "原點 ") + c.name,
                          short:c.name, n:c.n, e:c.e, h:vp.h, hProvided:!isNaN(c.h),
-                         travelAz:travelAzAtVertex(ci) });
+                         travelAz:travelAzAtVertex(ci),
+                         prevAz:(ci === 0 ? segments[0].az : segments[ci - 1].az) + 180,
+                         nextAz:ci === controls.length - 1 ? segments[segments.length - 1].az : segments[ci].az });
           });
         } else {
+          // 正中間點的上一點／下一點方向：沿所在段；正好落在轉折原點上時照該原點前後相鄰原點
+          var midPrevAz = midLoc.seg.az + 180, midNextAz = midLoc.seg.az, accChain = 0;
+          controls.forEach(function(c, ci){
+            if (ci > 0) accChain += segments[ci - 1].len;
+            if (ci > 0 && ci < controls.length - 1 && Math.abs(accChain - total / 2) < 1e-9){
+              midPrevAz = segments[ci - 1].az + 180;
+              midNextAz = segments[ci].az;
+            }
+          });
           bases.push({ name:"整條正中間點", short:"正中間", n:mid.n, e:mid.e,
-                       h:mid.h, hProvided:false, travelAz:midLoc.seg.az });
+                       h:mid.h, hProvided:false, travelAz:midLoc.seg.az,
+                       prevAz:midPrevAz, nextAz:midNextAz });
         }
         var dirText = state.offsetDir === "perp"
-          ? (state.offsetSide === "left" ? "左側" : "右側")
-          : "方位角 " + fmt(fixedAz, 2) + "°";
+          ? (state.offsetSide === "both" ? "左右兩側" : state.offsetSide === "left" ? "左側" : "右側")
+          : state.offsetDir === "along"
+            ? (state.offsetAlong === "both" ? "上一點與下一點兩側"
+               : state.offsetAlong === "prev" ? "往上一點" : "往下一點")
+            : "方位角 " + fmt(fixedAz, 2) + "°";
         controls.forEach(function(c, ci){ list.push(vertexPoint(ci)); });
         if (state.offsetBasePoly === "mid") list.push(midPoint);
         bases.forEach(function(b){
-          var oAz = state.offsetDir === "perp"
-            ? b.travelAz + (state.offsetSide === "left" ? -90 : 90) : fixedAz;
-          oAz = ((oAz % 360) + 360) % 360;
-          var rad = oAz * Math.PI / 180;
-          offsetList.push({
-            s:Math.abs(oDist), t:0, kind:"offset", sources:[], segLabel:"",
-            n:b.n + oDist * Math.cos(rad), e:b.e + oDist * Math.sin(rad),
-            h:b.h, hBase:b.h, hTweak:0, hProvided:b.hProvided,
-            baseN:b.n, baseE:b.e,
-            label:b.short + " 偏移・" + dirText, shortLabel:b.short + "偏移點",
-            distLabel:"偏移 " + fmt(Math.abs(oDist), 3) + " m"
+          offsetVariants(b, oDist, fixedAz).forEach(function(v){
+            var rad = v.az * Math.PI / 180;
+            offsetList.push({
+              s:Math.abs(v.dist), t:0, kind:"offset", sources:[], segLabel:"",
+              n:b.n + v.dist * Math.cos(rad), e:b.e + v.dist * Math.sin(rad),
+              h:b.h, hBase:b.h, hTweak:0, hProvided:b.hProvided,
+              baseN:b.n, baseE:b.e, offsetGroup:v.group,
+              label:b.short + " 偏移・" + v.dirText, shortLabel:b.short + v.shortSuffix,
+              distLabel:"偏移 " + fmt(Math.abs(v.dist), 3) + " m"
+            });
           });
         });
         var fromText = state.offsetBasePoly === "all"
           ? "全部 <b>" + controls.length + " 個原點</b>"
           : "<b>" + escHtml(bases[0].name) + "</b>";
-        els.offsetNote.innerHTML =
-          "從" + fromText + "往<b>" + dirText + "</b>偏移 <b>" + fmt(Math.abs(oDist), 3) + " m</b>" +
-          (oDist < 0 ? "（距離填負數，實際往反方向）" : "") + "。" +
-          (state.offsetDir === "perp"
-            ? "左／右以沿整條線行進的方向為準，轉折點取相鄰兩段的平均方向；偏移距離是離原點的實際距離。"
-            : "每個偏移點的座標變化相同：ΔN <b>" + signed(oDist * Math.cos(fixedAz * Math.PI / 180), 3) +
-              " m</b>、ΔE <b>" + signed(oDist * Math.sin(fixedAz * Math.PI / 180), 3) + " m</b>。") +
-          "偏移點高程與原點相同。";
+        if (state.offsetDir === "along"){
+          els.offsetNote.innerHTML =
+            "從" + fromText +
+            (state.offsetAlong === "both" ? "往<b>上一點與下一點兩側同時</b>偏移"
+             : state.offsetAlong === "prev" ? "往<b>上一點方向</b>偏移" : "往<b>下一點方向</b>偏移") +
+            " <b>" + fmt(Math.abs(oDist), 3) + " m</b>，共 <b>" + offsetList.length + " 個</b>偏移點。" +
+            (state.offsetBasePoly === "mid"
+              ? "正中間點的上一點／下一點方向沿它所在的段（正好落在原點上時，照該原點前後相鄰原點的方向）。"
+              : "每個原點朝它前一個原點與後一個原點的方向各偏移一點；起點沒有上一點，往上一點就是沿第一段往外延伸，終點沒有下一點，往下一點就是沿最後一段往外延伸。") +
+            "偏移距離以絕對值計算，偏移點高程與原點相同。";
+        } else if (state.offsetDir === "perp" && state.offsetSide === "both"){
+          els.offsetNote.innerHTML =
+            "從" + fromText + "往<b>左右兩側同時</b>偏移 <b>" + fmt(Math.abs(oDist), 3) + " m</b>，共 <b>" +
+            offsetList.length + " 個</b>偏移點。左／右以沿整條線行進的方向為準，轉折點取相鄰兩段的平均方向；" +
+            "偏移距離是離原點的實際距離，偏移點高程與原點相同。";
+        } else {
+          els.offsetNote.innerHTML =
+            "從" + fromText + "往<b>" + dirText + "</b>偏移 <b>" + fmt(Math.abs(oDist), 3) + " m</b>" +
+            (oDist < 0 ? "（距離填負數，實際往反方向）" : "") + "。" +
+            (state.offsetDir === "perp"
+              ? "左／右以沿整條線行進的方向為準，轉折點取相鄰兩段的平均方向；偏移距離是離原點的實際距離。"
+              : "每個偏移點的座標變化相同：ΔN <b>" + signed(oDist * Math.cos(fixedAz * Math.PI / 180), 3) +
+                " m</b>、ΔE <b>" + signed(oDist * Math.sin(fixedAz * Math.PI / 180), 3) + " m</b>。") +
+            "偏移點高程與原點相同。";
+        }
         var straightAz = azimuthDeg(base.dN, base.dE);
         els.offsetAzRef.textContent = "起點→終點直線方位角 " + fmt(straightAz, 2) +
           "°，反向 " + fmt((straightAz + 180) % 360, 2) + "°";
@@ -1760,12 +1867,22 @@
       : X(A.e) + "," + Y(A.n) + " " + X(B.e) + "," + Y(B.n);
     svg += '<polyline points="' + linePts + '" fill="none" stroke="var(--teal)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>';
 
-    // dashed offset line joining the offset points
+    // dashed offset line joining same-side offset points (left/right/azimuth);
+    // along-line prev/next points sit on the line itself, so no joining line for them
     var offsetPts = (r.points || []).filter(function(p){ return p.kind === "offset"; });
-    if (offsetPts.length > 1){
-      svg += '<polyline points="' + offsetPts.map(function(p){ return X(p.e) + "," + Y(p.n); }).join(" ") +
-             '" fill="none" stroke="var(--violet)" stroke-width="2.5" stroke-dasharray="8 6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"/>';
-    }
+    var offsetGroups = {};
+    offsetPts.forEach(function(p){
+      var g = p.offsetGroup || "azimuth";
+      if (g === "prev" || g === "next") return;
+      (offsetGroups[g] = offsetGroups[g] || []).push(p);
+    });
+    Object.keys(offsetGroups).forEach(function(g){
+      var grp = offsetGroups[g];
+      if (grp.length > 1){
+        svg += '<polyline points="' + grp.map(function(p){ return X(p.e) + "," + Y(p.n); }).join(" ") +
+               '" fill="none" stroke="var(--violet)" stroke-width="2.5" stroke-dasharray="8 6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"/>';
+      }
+    });
 
     // dashed connectors from original points to their offset points
     (r.points || []).forEach(function(p){
@@ -1976,7 +2093,10 @@
     t = els.aH.value; els.aH.value = els.bH.value; els.bH.value = t;
     if (state.offsetBase === "a") state.offsetBase = "b";
     else if (state.offsetBase === "b") state.offsetBase = "a";
-    state.offsetSide = state.offsetSide === "left" ? "right" : "left";
+    if (state.offsetSide === "left") state.offsetSide = "right";
+    else if (state.offsetSide === "right") state.offsetSide = "left";
+    if (state.offsetAlong === "prev") state.offsetAlong = "next";
+    else if (state.offsetAlong === "next") state.offsetAlong = "prev";
     syncOffsetUI();
     state.selected = -1;
     render();
@@ -2188,7 +2308,7 @@
     $("legendMid").textContent = poly ? "每段中間點" : "中間點";
     $("legendEnd").textContent = poly ? "終點（最後一個原點）" : "終點 B";
     $("perpTitle").textContent = poly ? "垂直行進方向左右偏移" : "垂直 A→B 左右偏移";
-    $("perpSub").textContent = poly ? "面向行進方向分左側／右側" : "面向 A→B 分左側／右側";
+    $("perpSub").textContent = poly ? "面向行進方向分左側／右側，可兩側同時" : "面向 A→B 分左側／右側，可兩側同時";
     $("offsetSideLabel").textContent = poly
       ? "往哪一側（面向沿整條線行進的方向）" : "往哪一側（面向 A→B 的方向）";
     $("offsetAzAB").textContent = poly ? "用起點→終點的方位角" : "用 A→B 的方位角";
@@ -2313,8 +2433,12 @@
     document.querySelectorAll("[data-offset-side]").forEach(function(b){
       b.setAttribute("aria-pressed", b.getAttribute("data-offset-side") === state.offsetSide ? "true" : "false");
     });
+    document.querySelectorAll("[data-offset-along]").forEach(function(b){
+      b.setAttribute("aria-pressed", b.getAttribute("data-offset-along") === state.offsetAlong ? "true" : "false");
+    });
     $("offsetAzWrap").hidden = state.offsetDir !== "azimuth";
     $("offsetSideWrap").hidden = state.offsetDir !== "perp";
+    $("offsetAlongWrap").hidden = state.offsetDir !== "along";
   }
   document.querySelectorAll("[data-offset-base]").forEach(function(b){
     b.addEventListener("click", function(){
@@ -2337,6 +2461,12 @@
   document.querySelectorAll("[data-offset-side]").forEach(function(b){
     b.addEventListener("click", function(){
       state.offsetSide = b.getAttribute("data-offset-side");
+      syncOffsetUI(); state.selected = -1; render();
+    });
+  });
+  document.querySelectorAll("[data-offset-along]").forEach(function(b){
+    b.addEventListener("click", function(){
+      state.offsetAlong = b.getAttribute("data-offset-along");
       syncOffsetUI(); state.selected = -1; render();
     });
   });
