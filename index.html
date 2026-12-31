@@ -25,6 +25,8 @@
     --dark:#1d2b33;
     --violet:#6d28d9;
     --violet-soft:#efe9fd;
+    --blue:#2563eb;
+    --blue-soft:#e3ebfd;
     --danger:#b42318;
     --danger-soft:#fdecea;
     --shadow:0 10px 28px rgba(21,42,36,.08);
@@ -45,6 +47,8 @@
       --dark:#e8f0ee;
       --violet:#c4b5fd;
       --violet-soft:#2e2150;
+      --blue:#93b8ff;
+      --blue-soft:#1e2c4d;
       --danger:#ff9a8f;
       --danger-soft:#3d1a16;
       --shadow:0 10px 28px rgba(0,0,0,.35);
@@ -95,6 +99,9 @@
   .point-head{display:flex;align-items:center;gap:8px;margin-bottom:12px}
   .dot{width:14px;height:14px;border-radius:50%;flex:none;border:2.5px solid var(--card);box-shadow:0 0 0 1.5px var(--line)}
   .dot.a{background:var(--teal)} .dot.b{background:var(--dark)} .dot.mid{background:var(--orange)} .dot.offset{background:var(--violet)}
+  .dot.distance{background:var(--card);box-shadow:0 0 0 2.5px var(--teal)}
+  .dot.divide{background:var(--card);box-shadow:0 0 0 2.5px var(--blue)}
+  .dot.both{background:linear-gradient(90deg,var(--teal) 50%,var(--blue) 50%)}
   .point-head strong{font-size:16px}
   .point-head span{color:var(--muted);font-size:13px}
   .field{margin-bottom:10px}
@@ -200,15 +207,24 @@
   }
   .segmented button small{display:block;font-size:11.5px;font-weight:500;margin-top:1px}
   .segmented button[aria-pressed="true"]{background:var(--teal);color:#fff;box-shadow:0 4px 12px rgba(11,110,93,.3)}
+  .segmented button[data-mode="divide"][aria-pressed="true"]{background:var(--blue);box-shadow:0 4px 12px rgba(37,99,235,.3)}
+  .segmented button[data-mode="midpoint"][aria-pressed="true"]{background:var(--orange);box-shadow:0 4px 12px rgba(232,93,4,.3)}
+  .segmented button[data-mode="offset"][aria-pressed="true"]{background:var(--violet);box-shadow:0 4px 12px rgba(109,40,217,.3)}
   @media (prefers-color-scheme: dark){
     .segmented button[aria-pressed="true"]{color:#0b1512}
+    .segmented button[data-mode="divide"][aria-pressed="true"]{color:#101c38}
+    .segmented button[data-mode="midpoint"][aria-pressed="true"]{color:#33180a}
+    .segmented button[data-mode="offset"][aria-pressed="true"]{color:#1d1433}
   }
+  .mode-summary{margin:12px 2px 0;font-size:14px;color:var(--muted);line-height:1.6}
+  .mode-summary b{color:var(--ink)}
   .segmented.small{grid-template-columns:repeat(2,1fr);max-width:520px}
   .segmented.small button{min-height:48px;font-size:15px}
   .offset-group{margin-top:16px}
   .offset-group:first-child{margin-top:0}
   .offset-label{display:block;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:7px;letter-spacing:.04em}
-  .param{margin-top:16px}
+  .param{margin-top:16px;padding-top:16px;border-top:1px dashed var(--line)}
+  .param-title{font-weight:900;font-size:15.5px;margin-bottom:12px;display:flex;align-items:center;gap:8px}
   .param[hidden]{display:none}
   .param-row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
   .param .field{margin:0;flex:1 1 180px;max-width:280px}
@@ -319,6 +335,9 @@
   .tag.end{background:var(--card-2);color:var(--ink)}
   .tag.mid{background:var(--orange);color:#fff;border-color:transparent}
   .tag.offset{background:var(--violet);color:#fff;border-color:transparent}
+  .tag.distance{background:var(--teal-soft);color:var(--teal);border-color:transparent}
+  .tag.divide{background:var(--blue-soft);color:var(--blue);border-color:transparent}
+  .tag.both{background:var(--dark);color:var(--bg);border-color:transparent}
   @media (prefers-color-scheme: dark){.tag.offset{color:#1d1433}}
   .row-copy{
     width:46px;height:46px;border-radius:12px;border:1.5px solid var(--line);
@@ -383,7 +402,7 @@
 
   <header class="hero">
     <h1>沿著一條線，<span class="hl">劃出新座標</span></h1>
-    <p>可以只算<b>兩點之間</b>，也可以一次放入<b>一串座標連成一條線</b>，整條一起算。用<b>定距</b>、<b>等分</b>、<b>中間點</b>算出每段中間的新座標，或從原座標<b>偏移指定距離</b>；填了<b>原座標高程 H</b>，新座標的高程會從原高程小幅微調、相差不大。結果可一鍵複製貼到 Excel 或 LINE。</p>
+    <p>可以只算<b>兩點之間</b>，也可以一次放入<b>一串座標連成一條線</b>，整條一起算。用<b>定距</b>、<b>等分</b>、<b>中間點</b>算出每段中間的新座標，或從原座標<b>偏移指定距離</b>，<b>劃分方式可以同時選多種</b>、結果合併成一份清單；填了<b>原座標高程 H</b>，新座標的高程會從原高程小幅微調、相差不大。結果可一鍵複製貼到 Excel 或 LINE。</p>
   </header>
 
   <!-- 1. inputs -->
@@ -482,17 +501,20 @@
   <!-- 2. mode -->
   <section class="card" aria-labelledby="h-mode">
     <h2 id="h-mode"><span class="step">2</span>選擇劃分方式</h2>
-    <p class="hint" id="modeHint">四種方式都會即時重算，下面的圖與清單同步更新。多點連線時，每一段都會照同一種方式一起算。</p>
+    <p class="hint" id="modeHint">可以<b>同時選多種</b>劃分方式：點一下開啟、再點一下關閉，至少保留一種。選了幾種，下面就出現幾組設定，結果合併在同一份清單，重疊的點只列一次並標明來源。多點連線時，每一段都會照選的方式一起算。</p>
 
-    <div class="segmented" role="group" aria-label="劃分方式">
+    <div class="segmented" role="group" aria-label="劃分方式（可同時多選）">
       <button type="button" data-mode="distance" aria-pressed="true">定距<small>每隔固定距離一點</small></button>
       <button type="button" data-mode="divide" aria-pressed="false">等分<small>平均分成幾段</small></button>
       <button type="button" data-mode="midpoint" aria-pressed="false">中間點<small>兩點正中間</small></button>
       <button type="button" data-mode="offset" aria-pressed="false">偏移<small>從原座標移指定距離</small></button>
     </div>
 
+    <p class="mode-summary" id="modeSummary" aria-live="polite"></p>
+
     <!-- 定距 -->
     <div class="param" id="param-distance">
+      <div class="param-title"><span class="dot distance"></span>定距設定</div>
       <div class="param-row">
         <div class="field">
           <label for="spacing">間距（m）</label>
@@ -520,6 +542,7 @@
 
     <!-- 等分 -->
     <div class="param" id="param-divide" hidden>
+      <div class="param-title"><span class="dot divide"></span>等分設定</div>
       <div class="param-row">
         <div class="field">
           <label for="segments">分成幾等分（段）</label>
@@ -539,6 +562,7 @@
 
     <!-- 中間點 -->
     <div class="param" id="param-midpoint" hidden>
+      <div class="param-title"><span class="dot mid"></span>中間點設定</div>
       <div class="param-row">
         <div class="field">
           <label for="ratio">位置比例（%）</label>
@@ -556,6 +580,7 @@
 
     <!-- 偏移 -->
     <div class="param" id="param-offset" hidden>
+      <div class="param-title"><span class="dot offset"></span>偏移設定</div>
       <div class="offset-group" id="offsetBasePairWrap">
         <span class="offset-label">從哪個原座標偏移</span>
         <div class="chips" id="offsetBaseChips" aria-label="偏移的原座標">
@@ -680,7 +705,9 @@
       <span><span class="dot mid"></span><span id="legendMid">中間點</span></span>
       <span><span class="dot b"></span><span id="legendEnd">終點 B</span></span>
       <span><span class="dot offset"></span>偏移點</span>
-      <span>小圓點＝劃分出的新座標</span>
+      <span><span class="dot distance"></span>定距點</span>
+      <span><span class="dot divide"></span>等分點</span>
+      <span><span class="dot both"></span>定距＋等分重疊</span>
     </div>
     <p class="diagram-cap" id="diagramCap"></p>
   </section>
@@ -717,6 +744,7 @@
     多點連線：先照順序連成一條折線，每段各自線性內插，清單的「累計里程」是從第一個原點沿整條線走到該點的距離；
     定距可選每段重新起算，或沿整條累計里程連續排點；等分與中間點是每段各自劃分；
     全部原點垂直偏移時，轉折點以相鄰兩段的平均行進方向取垂直方向，偏移距離仍是離原點的實際距離。
+    同時選多種劃分方式時，各方式算出的點合併成一份清單，位置重疊的點只列一次，備註會標明是哪幾種方式算出來的；偏移點列在線上的點之後。
   </p>
 </main>
 
@@ -733,25 +761,36 @@
     { name:"", n:"2601400.000", e:"185740.000", h:"103.350" }
   ];
   var state = {
-    inputMode: "pair",
-    mode: "distance",
+    inputMode: "pair",     // pair | poly
+    modes: { distance:true, divide:false, midpoint:false, offset:false }, // 可同時多選，至少一種
     decimals: 3,
     includeEnds: true,
     includeMid: true,
     fromEnd: false,
-    distanceOrigin: "segment",
+    distanceOrigin: "segment", // poly 定距: segment=每段重新起算 | chain=沿整條累計
     elevTweak: true,
-    offsetBase: "a",
-    offsetBasePoly: "all",
-    offsetDir: "azimuth",
-    offsetSide: "left",
+    offsetBase: "a",       // a | b | both | mid
+    offsetBasePoly: "all", // all | start | end | mid
+    offsetDir: "azimuth",  // azimuth | perp
+    offsetSide: "left",    // left | right (facing direction of travel)
     elevSeed: 20261230,
     polyPoints: POLY_EXAMPLE.map(function(p){ return { name:p.name, n:p.n, e:p.e, h:p.h }; }),
-    points: [],
+    points: [],            // last computed points
     selected: -1
   };
 
   function $(id){ return document.getElementById(id); }
+  var MODE_ORDER = ["distance", "divide", "midpoint", "offset"];
+  var MODE_NAMES = { distance:"定距", divide:"等分", midpoint:"中間點", offset:"偏移" };
+  function hasMode(m){ return !!state.modes[m]; }
+  function selectedModeNames(){
+    return MODE_ORDER.filter(hasMode).map(function(m){ return MODE_NAMES[m]; });
+  }
+  function sortSources(arr){
+    var order = ["定距", "等分"];
+    arr.sort(function(a, b){ return order.indexOf(a) - order.indexOf(b); });
+    return arr;
+  }
   var els = {
     aN:$("aN"), aE:$("aE"), bN:$("bN"), bE:$("bE"), aH:$("aH"), bH:$("bH"),
     elevAmp:$("elevAmp"), elevNote:$("elevNote"),
@@ -771,6 +810,7 @@
     statAzLabel:$("statAzLabel"), statDNLabel:$("statDNLabel"), statDELabel:$("statDELabel")
   };
 
+  /* ---------- helpers ---------- */
   function parseNum(str){
     if (str == null) return NaN;
     var s = String(str).replace(/,/g,"").replace(/\s+/g,"").trim();
@@ -781,7 +821,7 @@
   function fmt(v, dec){
     if (!isFinite(v)) return "—";
     var s = v.toFixed(dec);
-    if (parseFloat(s) === 0) s = (0).toFixed(dec);
+    if (parseFloat(s) === 0) s = (0).toFixed(dec); // avoid -0.000
     return s;
   }
   function signed(v, dec){
@@ -842,6 +882,7 @@
     }
   }
 
+  /* ---------- core computation ---------- */
   function readInputs(){
     var A = { n: parseNum(els.aN.value), e: parseNum(els.aE.value), h: parseNum(els.aH.value) };
     var B = { n: parseNum(els.bN.value), e: parseNum(els.bE.value), h: parseNum(els.bH.value) };
@@ -853,6 +894,7 @@
     return { A:A, B:B, missing:missing };
   }
 
+  // deterministic smooth micro-adjustment, bounded by the chosen amplitude
   function elevPhases(seed){
     var x = seed >>> 0;
     function rnd(){
@@ -869,6 +911,8 @@
   function compute(){
     var inp = readInputs();
     var A = inp.A, B = inp.B;
+
+    // elevation setup: both ends -> linear baseline; one end -> that height as baseline
     var hasAH = !isNaN(A.h), hasBH = !isNaN(B.h);
     var hasH = hasAH || hasBH;
     var ampCm = parseNum(els.elevAmp.value);
@@ -883,7 +927,7 @@
     }
     function tweakH(t){
       if (!hasH || ampM <= 0 || t <= 0 || t >= 1) return 0;
-      var envelope = Math.sin(Math.PI * t);
+      var envelope = Math.sin(Math.PI * t); // tapers to 0 at both original points
       var raw = 0.7 * Math.sin(2 * Math.PI * ph.f1 * t + ph.p1) +
                 0.3 * Math.sin(2 * Math.PI * ph.f2 * t + ph.p2);
       var v = ampM * envelope * raw;
@@ -907,126 +951,150 @@
     var midElev = elevAt(0.5);
     var mid = { n:(A.n+B.n)/2, e:(A.e+B.e)/2, s:dist/2,
                 h:midElev.h, hBase:midElev.base, hTweak:midElev.tweak };
-    var list = [];
-    var note = "";
+    // 同時多選：每種方式各自產生點，最後合併、去重；某種方式設定有誤時只跳過該項
+    var list = [];        // 線上的點 {s, kind, sources} kind: start|end|mid|point|ratio
+    var offsetList = [];  // 偏移點，列在線上的點之後
+    var errors = [];
+    var lineValid = false, midpointValid = false, offsetValid = false;
 
-    function push(s, kind){ list.push({ s:s, kind:kind }); }
+    function push(s, kind, source){
+      list.push({ s:s, kind:kind, sources: source ? [source] : [] });
+    }
 
-    if (state.mode === "distance"){
+    if (hasMode("distance")){
       var spacing = parseNum(els.spacing.value);
       if (isNaN(spacing) || spacing <= 0){
-        return { error:"定距的間距要填大於 0 的數字（公尺）。", A:A, B:B, dN:dN, dE:dE, dist:dist, mid:mid, elev:elev };
-      }
-      var full = Math.floor(dist / spacing + 1e-9);
-      var remainder = dist - full * spacing;
-      var i, s;
-      for (i = 0; i <= full; i++){
-        s = state.fromEnd ? dist - i * spacing : i * spacing;
-        if (s < -1e-9 || s > dist + 1e-9) continue;
-        s = Math.min(Math.max(s, 0), dist);
-        push(s, Math.abs(s) < 1e-9 ? "start" : (Math.abs(s - dist) < 1e-9 ? "end" : "point"));
-      }
-      if (spacing > dist){
-        note = "間距 <b>" + fmt(spacing,3) + " m</b> 比兩點距離 <b>" + fmt(dist,3) + " m</b> 還大，中間放不下定距點，只剩起終點" +
-               (state.includeMid ? "與中間點" : "") + "。";
-      } else if (remainder < 1e-6){
-        note = "每 <b>" + fmt(spacing,3) + " m</b> 一點，剛好切成 <b>" + full + " 段</b>，最後一點正好落在終點 B。";
+        errors.push("定距：間距要填大於 0 的數字（公尺），這一項先跳過。");
+        els.distanceNote.textContent = "間距填好後，這裡會說明定距的結果。";
+      } else if (dist / spacing > 5000){
+        errors.push("定距：間距太小，會產生超過 5000 個點，這一項先跳過，請改大間距。");
+        els.distanceNote.textContent = "間距太小，點會太多，請改大間距。";
       } else {
-        note = "每 <b>" + fmt(spacing,3) + " m</b> 一點，共 <b>" + full + " 個完整間距</b>，" +
-               (state.fromEnd ? "靠起點 A 那一段" : "最後一段到終點 B") +
-               "只剩 <b>" + fmt(remainder,3) + " m</b>。";
+        lineValid = true;
+        var full = Math.floor(dist / spacing + 1e-9);
+        var remainder = dist - full * spacing;
+        var note = "";
+        for (var di = 0; di <= full; di++){
+          var ds = state.fromEnd ? dist - di * spacing : di * spacing;
+          if (ds < -1e-9 || ds > dist + 1e-9) continue;
+          ds = Math.min(Math.max(ds, 0), dist);
+          push(ds, Math.abs(ds) < 1e-9 ? "start" : (Math.abs(ds - dist) < 1e-9 ? "end" : "point"), "定距");
+        }
+        if (spacing > dist){
+          note = "間距 <b>" + fmt(spacing,3) + " m</b> 比兩點距離 <b>" + fmt(dist,3) + " m</b> 還大，中間放不下定距點，只剩起終點" +
+                 (state.includeMid ? "與中間點" : "") + "。";
+        } else if (remainder < 1e-6){
+          note = "每 <b>" + fmt(spacing,3) + " m</b> 一點，剛好切成 <b>" + full + " 段</b>，最後一點正好落在終點 B。";
+        } else {
+          note = "每 <b>" + fmt(spacing,3) + " m</b> 一點，共 <b>" + full + " 個完整間距</b>，" +
+                 (state.fromEnd ? "靠起點 A 那一段" : "最後一段到終點 B") +
+                 "只剩 <b>" + fmt(remainder,3) + " m</b>。";
+        }
+        els.distanceNote.innerHTML = note;
       }
-      els.distanceNote.innerHTML = note;
-    }
-    else if (state.mode === "divide"){
-      var seg = parseNum(els.segments.value);
-      if (isNaN(seg) || seg < 1 || Math.floor(seg) !== seg){
-        return { error:"等分的段數要填 1 以上的整數。", A:A, B:B, dN:dN, dE:dE, dist:dist, mid:mid, elev:elev };
-      }
-      if (seg > 1000){
-        return { error:"段數最多 1000 段，再多清單會太長，請改小一點。", A:A, B:B, dN:dN, dE:dE, dist:dist, mid:mid, elev:elev };
-      }
-      for (var j = 0; j <= seg; j++){
-        var sj = dist * j / seg;
-        push(sj, j === 0 ? "start" : (j === seg ? "end" : "point"));
-      }
-      els.divideNote.innerHTML =
-        "分成 <b>" + seg + " 等分</b>，每段長 <b>" + fmt(dist/seg,3) + " m</b>，中間產生 <b>" + (seg-1) + " 個</b>新座標" +
-        (seg === 2 ? "，正好就是中間點。" : "。");
-    }
-    else if (state.mode === "midpoint"){
-      var ratio = parseNum(els.ratio.value);
-      if (isNaN(ratio) || ratio < 0 || ratio > 100){
-        return { error:"位置比例要填 0 到 100 之間的數字（%）。", A:A, B:B, dN:dN, dE:dE, dist:dist, mid:mid, elev:elev };
-      }
-      push(0, "start");
-      push(dist * ratio / 100, Math.abs(ratio - 50) < 1e-9 ? "mid" : "ratio");
-      push(dist, "end");
-      els.ratioRead.innerHTML =
-        "距起點 A <b>" + fmt(dist * ratio / 100, 3) + " m</b>（" + fmt(ratio, ratio % 1 ? 1 : 0) + "%）" +
-        (Math.abs(ratio - 50) < 1e-9 ? "，就是正中間點" : "") +
-        "，距終點 B " + fmt(dist * (1 - ratio/100), 3) + " m。";
     }
 
-    else if (state.mode === "offset"){
-      var oDist = parseNum(els.offsetDist.value);
-      if (isNaN(oDist) || oDist === 0){
-        return { error:"偏移距離要填不等於 0 的數字（公尺）；填負數等於往反方向偏移。", A:A, B:B, dN:dN, dE:dE, dist:dist, mid:mid, elev:elev };
+    if (hasMode("divide")){
+      var seg = parseNum(els.segments.value);
+      if (isNaN(seg) || seg < 1 || Math.floor(seg) !== seg){
+        errors.push("等分：段數要填 1 以上的整數，這一項先跳過。");
+        els.divideNote.textContent = "段數填好後，這裡會說明等分的結果。";
+      } else if (seg > 1000){
+        errors.push("等分：段數最多 1000 段，再多清單會太長，這一項先跳過，請改小一點。");
+        els.divideNote.textContent = "段數最多 1000 段，請改小一點。";
+      } else {
+        lineValid = true;
+        for (var dj = 0; dj <= seg; dj++){
+          push(dist * dj / seg, dj === 0 ? "start" : (dj === seg ? "end" : "point"), "等分");
+        }
+        els.divideNote.innerHTML =
+          "分成 <b>" + seg + " 等分</b>，每段長 <b>" + fmt(dist/seg,3) + " m</b>，中間產生 <b>" + (seg-1) + " 個</b>新座標" +
+          (seg === 2 ? "，正好就是中間點。" : "。");
       }
+    }
+
+    if (hasMode("midpoint")){
+      var ratio = parseNum(els.ratio.value);
+      if (isNaN(ratio) || ratio < 0 || ratio > 100){
+        errors.push("中間點：位置比例要填 0 到 100 之間的數字（%），這一項先跳過。");
+        els.ratioRead.textContent = "比例填好後，這裡會說明位置。";
+      } else {
+        midpointValid = true;
+        push(0, "start");
+        push(dist * ratio / 100, Math.abs(ratio - 50) < 1e-9 ? "mid" : "ratio");
+        push(dist, "end");
+        els.ratioRead.innerHTML =
+          "距起點 A <b>" + fmt(dist * ratio / 100, 3) + " m</b>（" + fmt(ratio, ratio % 1 ? 1 : 0) + "%）" +
+          (Math.abs(ratio - 50) < 1e-9 ? "，就是正中間點" : "") +
+          "，距終點 B " + fmt(dist * (1 - ratio/100), 3) + " m。";
+      }
+    }
+
+    if (hasMode("offset")){
+      var oDist = parseNum(els.offsetDist.value);
       var azAB = azimuthDeg(dN, dE);
-      var oAz;
-      if (state.offsetDir === "perp"){
+      var oAz = null;
+      if (isNaN(oDist) || oDist === 0){
+        errors.push("偏移：偏移距離要填不等於 0 的數字（公尺），這一項先跳過；填負數等於往反方向偏移。");
+        els.offsetNote.textContent = "偏移距離填好後，這裡會說明偏移的結果。";
+      } else if (state.offsetDir === "perp"){
         oAz = azAB + (state.offsetSide === "left" ? -90 : 90);
       } else {
         oAz = parseNum(els.offsetAz.value);
         if (isNaN(oAz)){
-          return { error:"方位角要填數字（度），北 0°、東 90°、南 180°、西 270°。", A:A, B:B, dN:dN, dE:dE, dist:dist, mid:mid, elev:elev };
+          errors.push("偏移：方位角要填數字（度），北 0°、東 90°、南 180°、西 270°，這一項先跳過。");
+          els.offsetNote.textContent = "方位角填好後，這裡會說明偏移的結果。";
+          oAz = null;
         }
       }
-      oAz = ((oAz % 360) + 360) % 360;
-      var rad = oAz * Math.PI / 180;
-      var oDN = oDist * Math.cos(rad), oDE = oDist * Math.sin(rad);
-      var dirText = state.offsetDir === "perp"
-        ? (state.offsetSide === "left" ? "左側" : "右側")
-        : "方位角 " + fmt(oAz, 2) + "°";
-      var bases = [];
-      if (state.offsetBase === "a" || state.offsetBase === "both")
-        bases.push({ key:"a", name:"起點 A", short:"A", n:A.n, e:A.e, h:hasAH ? A.h : null, t:0 });
-      if (state.offsetBase === "b" || state.offsetBase === "both")
-        bases.push({ key:"b", name:"終點 B", short:"B", n:B.n, e:B.e, h:hasBH ? B.h : null, t:1 });
-      if (state.offsetBase === "mid")
-        bases.push({ key:"mid", name:"中間點", short:"中間點", n:mid.n, e:mid.e, h:mid.h, t:0.5 });
+      if (oAz != null){
+        offsetValid = true;
+        oAz = ((oAz % 360) + 360) % 360;
+        var rad = oAz * Math.PI / 180;
+        var oDN = oDist * Math.cos(rad), oDE = oDist * Math.sin(rad);
+        var dirText = state.offsetDir === "perp"
+          ? (state.offsetSide === "left" ? "左側" : "右側")
+          : "方位角 " + fmt(oAz, 2) + "°";
+        var bases = [];
+        if (state.offsetBase === "a" || state.offsetBase === "both")
+          bases.push({ key:"a", name:"起點 A", short:"A", n:A.n, e:A.e, h:hasAH ? A.h : null, t:0 });
+        if (state.offsetBase === "b" || state.offsetBase === "both")
+          bases.push({ key:"b", name:"終點 B", short:"B", n:B.n, e:B.e, h:hasBH ? B.h : null, t:1 });
+        if (state.offsetBase === "mid")
+          bases.push({ key:"mid", name:"中間點", short:"中間點", n:mid.n, e:mid.e, h:mid.h, t:0.5 });
 
-      push(0, "start");
-      if (state.offsetBase === "mid") push(dist/2, "mid");
-      push(dist, "end");
-      var head = list.slice(); list = [];
-      head.forEach(function(x){ list.push(x); });
-      bases.forEach(function(base){
-        list.push({
-          s: Math.abs(oDist), kind:"offset", t: base.t,
-          n: base.n + oDN, e: base.e + oDE,
-          h: base.h, hBase: base.h, hTweak: 0,
-          hProvided: base.key !== "mid" && base.h != null,
-          baseN: base.n, baseE: base.e,
-          label: base.short + " 偏移・" + dirText,
-          shortLabel: base.short + "偏移點",
-          distLabel: fmt(Math.abs(oDist),3) + " m"
+        push(0, "start");
+        if (state.offsetBase === "mid") push(dist/2, "mid");
+        push(dist, "end");
+        bases.forEach(function(base){
+          offsetList.push({
+            s: Math.abs(oDist), kind:"offset", t: base.t, sources: [],
+            n: base.n + oDN, e: base.e + oDE,
+            h: base.h, hBase: base.h, hTweak: 0,
+            hProvided: base.key !== "mid" && base.h != null,
+            baseN: base.n, baseE: base.e,
+            label: base.short + " 偏移・" + dirText,
+            shortLabel: base.short + "偏移點",
+            distLabel: "偏移 " + fmt(Math.abs(oDist),3) + " m"
+          });
         });
-      });
-      var baseNames = bases.map(function(b){ return b.name; }).join("與");
-      els.offsetNote.innerHTML =
-        "從<b>" + baseNames + "</b>往<b>" + dirText + "</b>偏移 <b>" + fmt(Math.abs(oDist),3) + " m</b>" +
-        (oDist < 0 ? "（距離填負數，實際往反方向）" : "") +
-        "，偏移方位角 <b>" + fmt(oAz,2) + "°</b>，座標變化 ΔN <b>" + signed(oDN,3) + " m</b>、ΔE <b>" + signed(oDE,3) + " m</b>。" +
-        (state.offsetDir === "perp"
-          ? "左／右以面向 A→B 為準（A→B 方位角 " + fmt(azAB,2) + "°）。"
-          : "") +
-        "偏移點高程與原座標相同。";
-      els.offsetAzRef.textContent = "目前 A→B 方位角 " + fmt(azAB,2) + "°，B→A " + fmt((azAB+180)%360,2) + "°";
+        var baseNames = bases.map(function(b){ return b.name; }).join("與");
+        els.offsetNote.innerHTML =
+          "從<b>" + baseNames + "</b>往<b>" + dirText + "</b>偏移 <b>" + fmt(Math.abs(oDist),3) + " m</b>" +
+          (oDist < 0 ? "（距離填負數，實際往反方向）" : "") +
+          "，偏移方位角 <b>" + fmt(oAz,2) + "°</b>，座標變化 ΔN <b>" + signed(oDN,3) + " m</b>、ΔE <b>" + signed(oDE,3) + " m</b>。" +
+          (state.offsetDir === "perp"
+            ? "左／右以面向 A→B 為準（A→B 方位角 " + fmt(azAB,2) + "°）。"
+            : "") +
+          "偏移點高程與原座標相同。";
+        els.offsetAzRef.textContent = "目前 A→B 方位角 " + fmt(azAB,2) + "°，B→A " + fmt((azAB+180)%360,2) + "°";
+      }
     }
 
-    if (state.mode !== "midpoint" && state.mode !== "offset" && state.includeMid){
+    var anyValid = lineValid || midpointValid || offsetValid;
+
+    // 定距 / 等分之外再加中間點（中間點方式本身取的不是 50% 時也適用）
+    if ((hasMode("distance") || hasMode("divide")) && state.includeMid && anyValid){
       var found = null;
       for (var k = 0; k < list.length; k++){
         if (Math.abs(list[k].s - dist/2) < 1e-6){ found = list[k]; break; }
@@ -1038,55 +1106,54 @@
       }
     }
 
-    if (state.mode !== "midpoint" && state.mode !== "offset"){
+    // 起終點：定距除不盡時終點不在間距點上，要另外補進來；關閉開關則整列拿掉
+    if (hasMode("distance") || hasMode("divide")){
       if (state.includeEnds){
-        push(0, "start");
-        push(dist, "end");
+        if (anyValid){ push(0, "start"); push(dist, "end"); }
       } else {
         list = list.filter(function(p){ return p.kind !== "start" && p.kind !== "end"; });
       }
     }
 
-    if (state.mode !== "offset") list.sort(function(x,y){ return x.s - y.s; });
+    list.sort(function(x,y){ return x.s - y.s; });
 
+    // merge duplicates closer than 0.1 mm, keeping the most specific label and all sources
     var rank = { point:1, ratio:2, start:3, end:3, mid:4 };
     var merged = [];
-    if (state.mode === "offset") merged = list.slice();
-    else list.forEach(function(p){
+    list.forEach(function(p){
       var last = merged[merged.length - 1];
       if (last && Math.abs(last.s - p.s) < 1e-4){
         if (rank[p.kind] > rank[last.kind]) last.kind = p.kind;
+        p.sources.forEach(function(src){
+          if (last.sources.indexOf(src) < 0) last.sources.push(src);
+        });
         return;
       }
       merged.push(p);
     });
 
-    var points = merged.map(function(p, idx){
-      if (p.kind === "offset"){
-        return {
-          idx: idx + 1, s: p.s, t: p.t, kind: p.kind,
-          n: p.n, e: p.e, h: p.h, hBase: p.hBase, hTweak: 0,
-          hProvided: p.hProvided, label: p.label, shortLabel: p.shortLabel,
-          distLabel: p.distLabel, baseN: p.baseN, baseE: p.baseE
-        };
-      }
+    var points = merged.map(function(p){
       var t = p.s / dist;
       var el = elevAt(t);
       return {
-        idx: idx + 1,
         s: p.s,
         t: t,
         kind: p.kind,
+        sources: sortSources(p.sources.slice()),
         n: A.n + dN * t,
         e: A.e + dE * t,
         h: el.h, hBase: el.base, hTweak: el.tweak,
         hProvided: (p.kind === "start" && hasAH) || (p.kind === "end" && hasBH)
       };
     });
+    offsetList.forEach(function(p){ points.push(p); });
+    points.forEach(function(p, idx){ p.idx = idx + 1; });
 
-    return { A:A, B:B, dN:dN, dE:dE, dist:dist, mid:mid, points:points, elev:elev };
+    return { A:A, B:B, dN:dN, dE:dE, dist:dist, mid:mid, points:points, elev:elev,
+             error: errors.length ? errors.join(" ") : null };
   }
 
+  /* ---------- multi-point polyline computation ---------- */
   function computePoly(){
     var controls = state.polyPoints.map(function(p, i){
       return { i:i, name:polyName(i), n:parseNum(p.n), e:parseNum(p.e), h:parseNum(p.h) };
@@ -1133,6 +1200,7 @@
       if (!isNaN(fh) && !isNaN(th)) return fh + (th - fh) * t;
       if (!isNaN(fh)) return fh;
       if (!isNaN(th)) return th;
+      // neither end of this segment has H: use the nearest known original height
       var best = null, bestD = Infinity, acc = 0;
       controls.forEach(function(c, ci){
         if (ci > 0) acc += segments[ci - 1].len;
@@ -1160,7 +1228,7 @@
         n:seg.from.n + seg.dN * t, e:seg.from.e + seg.dE * t,
         h:el.h, hBase:el.base, hTweak:el.tweak,
         hProvided:(t === 0 && !isNaN(seg.from.h)) || (t === 1 && !isNaN(seg.to.h)),
-        label:label || "", shortLabel:shortLabel || ""
+        label:label || "", shortLabel:shortLabel || "", sources:[], segLabel:""
       };
     }
     function vertexPoint(ci){
@@ -1189,201 +1257,255 @@
     var base = { A:{ n:A.n, e:A.e, h:A.h }, B:{ n:B.n, e:B.e, h:B.h },
                  dN:B.n - A.n, dE:B.e - A.e, dist:total, mid:mid, elev:elev,
                  poly:{ controls:controls, segments:segments, total:total } };
-    function paramError(msg){
-      var r = { error:msg };
-      for (var key in base) r[key] = base[key];
-      return r;
-    }
     function segName(seg){ return escHtml(seg.from.name) + "→" + escHtml(seg.to.name); }
     function listCap(items){
       return items.slice(0, 8).join("、") + (items.length > 8 ? "、…共 " + items.length + " 段" : "");
     }
 
-    if (state.mode === "offset"){
-      var oDist = parseNum(els.offsetDist.value);
-      if (isNaN(oDist) || oDist === 0){
-        return paramError("偏移距離要填不等於 0 的數字（公尺）；填負數等於往反方向偏移。");
-      }
-      var fixedAz = null;
-      if (state.offsetDir !== "perp"){
-        fixedAz = parseNum(els.offsetAz.value);
-        if (isNaN(fixedAz)){
-          return paramError("方位角要填數字（度），北 0°、東 90°、南 180°、西 270°。");
-        }
-        fixedAz = ((fixedAz % 360) + 360) % 360;
-      }
-      function travelAzAtVertex(ci){
-        if (ci === 0) return segments[0].az;
-        if (ci === controls.length - 1) return segments[segments.length - 1].az;
-        var p = segments[ci - 1], q = segments[ci];
-        var avgN = p.dN / p.len + q.dN / q.len;
-        var avgE = p.dE / p.len + q.dE / q.len;
-        if (Math.hypot(avgN, avgE) < 1e-9) return q.az;
-        return azimuthDeg(avgN, avgE);
-      }
-      var bases = [];
-      if (state.offsetBasePoly === "all" || state.offsetBasePoly === "start" || state.offsetBasePoly === "end"){
-        var idxs = state.offsetBasePoly === "all"
-          ? controls.map(function(c){ return c.i; })
-          : [state.offsetBasePoly === "start" ? 0 : controls.length - 1];
-        idxs.forEach(function(ci){
-          var c = controls[ci], vp = vertexPoint(ci);
-          bases.push({ name:(ci === 0 ? "起點 " : ci === controls.length - 1 ? "終點 " : "原點 ") + c.name,
-                       short:c.name, n:c.n, e:c.e, h:vp.h, hProvided:!isNaN(c.h),
-                       travelAz:travelAzAtVertex(ci) });
-        });
-      } else {
-        bases.push({ name:"整條正中間點", short:"正中間", n:mid.n, e:mid.e,
-                     h:mid.h, hProvided:false, travelAz:midLoc.seg.az });
-      }
-      var dirText = state.offsetDir === "perp"
-        ? (state.offsetSide === "left" ? "左側" : "右側")
-        : "方位角 " + fmt(fixedAz, 2) + "°";
-      var points = controls.map(function(c, ci){ return vertexPoint(ci); });
-      if (state.offsetBasePoly === "mid") points.push(midPoint);
-      bases.forEach(function(b){
-        var oAz = state.offsetDir === "perp"
-          ? b.travelAz + (state.offsetSide === "left" ? -90 : 90) : fixedAz;
-        oAz = ((oAz % 360) + 360) % 360;
-        var rad = oAz * Math.PI / 180;
-        points.push({
-          s:Math.abs(oDist), t:0, kind:"offset",
-          n:b.n + oDist * Math.cos(rad), e:b.e + oDist * Math.sin(rad),
-          h:b.h, hBase:b.h, hTweak:0, hProvided:b.hProvided,
-          baseN:b.n, baseE:b.e,
-          label:b.short + " 偏移・" + dirText, shortLabel:b.short + "偏移點",
-          distLabel:fmt(Math.abs(oDist), 3) + " m"
-        });
-      });
-      points.forEach(function(p, idx){ p.idx = idx + 1; });
-      var fromText = state.offsetBasePoly === "all"
-        ? "全部 <b>" + controls.length + " 個原點</b>"
-        : "<b>" + escHtml(bases[0].name) + "</b>";
-      els.offsetNote.innerHTML =
-        "從" + fromText + "往<b>" + dirText + "</b>偏移 <b>" + fmt(Math.abs(oDist), 3) + " m</b>" +
-        (oDist < 0 ? "（距離填負數，實際往反方向）" : "") + "。" +
-        (state.offsetDir === "perp"
-          ? "左／右以沿整條線行進的方向為準，轉折點取相鄰兩段的平均方向；偏移距離是離原點的實際距離。"
-          : "每個偏移點的座標變化相同：ΔN <b>" + signed(oDist * Math.cos(fixedAz * Math.PI / 180), 3) +
-            " m</b>、ΔE <b>" + signed(oDist * Math.sin(fixedAz * Math.PI / 180), 3) + " m</b>。") +
-        "偏移點高程與原點相同。";
-      var straightAz = azimuthDeg(base.dN, base.dE);
-      els.offsetAzRef.textContent = "起點→終點直線方位角 " + fmt(straightAz, 2) +
-        "°，反向 " + fmt((straightAz + 180) % 360, 2) + "°";
-      base.points = points;
-      return base;
+    /* ----- 同時多選：每種方式各自產生點，最後合併、去重 ----- */
+    var list = [];
+    var offsetList = [];
+    var errors = [];
+    var lineValid = false, midpointValid = false, offsetValid = false;
+    function segPoint(seg, t, source){
+      var pt = makePoint(seg, t, "point", "", "");
+      pt.segLabel = "第" + (seg.i + 1) + "段";
+      if (source) pt.sources.push(source);
+      return pt;
     }
 
-    var list = [];
-    if (state.mode === "distance"){
+    if (hasMode("distance")){
       var spacing = parseNum(els.spacing.value);
       if (isNaN(spacing) || spacing <= 0){
-        return paramError("定距的間距要填大於 0 的數字（公尺）。");
-      }
-      var estimate = state.distanceOrigin === "chain"
-        ? total / spacing
-        : segments.reduce(function(sum, seg){ return sum + seg.len / spacing; }, 0);
-      if (estimate > 5000){
-        return paramError("間距太小，整條線會產生超過 5000 個點，清單會太長，請改大間距。");
-      }
-      var made = 0;
-      if (state.distanceOrigin === "chain"){
-        for (var s = spacing; s < total - 1e-9; s += spacing){
-          var loc = segAtChain(s);
-          list.push(makePoint(loc.seg, loc.t, "point", "第" + (loc.seg.i + 1) + "段"));
-          made++;
-        }
-        var rem = total - Math.floor(total / spacing + 1e-9) * spacing;
-        els.distanceNote.innerHTML =
-          "沿整條線累計里程每 <b>" + fmt(spacing, 3) + " m</b> 一點（轉彎不重新起算），共 <b>" + made +
-          " 個</b>定距點；整條總長 <b>" + fmt(total, 3) + " m</b>" +
-          (rem < 1e-6 ? "，剛好整除。" : "，最後一段到終點剩 <b>" + fmt(rem, 3) + " m</b>。");
+        errors.push("定距：間距要填大於 0 的數字（公尺），這一項先跳過。");
+        els.distanceNote.textContent = "間距填好後，這裡會說明定距的結果。";
       } else {
-        var rems = [];
-        segments.forEach(function(seg){
-          var full = Math.floor(seg.len / spacing + 1e-9);
-          for (var k = 1; k <= full; k++){
-            var at = k * spacing;
-            if (at >= seg.len - 1e-9) break;
-            list.push(makePoint(seg, at / seg.len, "point", "第" + (seg.i + 1) + "段"));
-            made++;
+        var estimate = state.distanceOrigin === "chain"
+          ? total / spacing
+          : segments.reduce(function(sum, seg){ return sum + seg.len / spacing; }, 0);
+        if (estimate > 5000){
+          errors.push("定距：間距太小，整條線會產生超過 5000 個點，這一項先跳過，請改大間距。");
+          els.distanceNote.textContent = "間距太小，點會太多，請改大間距。";
+        } else {
+          lineValid = true;
+          var made = 0;
+          if (state.distanceOrigin === "chain"){
+            for (var cs = spacing; cs < total - 1e-9; cs += spacing){
+              var loc = segAtChain(cs);
+              list.push(segPoint(loc.seg, loc.t, "定距"));
+              made++;
+            }
+            var rem = total - Math.floor(total / spacing + 1e-9) * spacing;
+            els.distanceNote.innerHTML =
+              "沿整條線累計里程每 <b>" + fmt(spacing, 3) + " m</b> 一點（轉彎不重新起算），共 <b>" + made +
+              " 個</b>定距點；整條總長 <b>" + fmt(total, 3) + " m</b>" +
+              (rem < 1e-6 ? "，剛好整除。" : "，最後一段到終點剩 <b>" + fmt(rem, 3) + " m</b>。");
+          } else {
+            var rems = [];
+            segments.forEach(function(seg){
+              var full = Math.floor(seg.len / spacing + 1e-9);
+              for (var k = 1; k <= full; k++){
+                var at = k * spacing;
+                if (at >= seg.len - 1e-9) break;
+                list.push(segPoint(seg, at / seg.len, "定距"));
+                made++;
+              }
+              var r = seg.len - full * spacing;
+              rems.push(segName(seg) + (r < 1e-6 ? " 剛好整除" : " 餘 " + fmt(r, 3) + " m"));
+            });
+            els.distanceNote.innerHTML =
+              "每段各自從段首起算、每 <b>" + fmt(spacing, 3) + " m</b> 一點，整條共 <b>" + made + " 個</b>定距點。" +
+              "各段尾巴：" + listCap(rems) + "。";
           }
-          var r = seg.len - full * spacing;
-          rems.push(segName(seg) + (r < 1e-6 ? " 剛好整除" : " 餘 " + fmt(r, 3) + " m"));
-        });
-        els.distanceNote.innerHTML =
-          "每段各自從段首起算、每 <b>" + fmt(spacing, 3) + " m</b> 一點，整條共 <b>" + made + " 個</b>定距點。" +
-          "各段尾巴：" + listCap(rems) + "。";
-      }
-    }
-    else if (state.mode === "divide"){
-      var segCount = parseNum(els.segments.value);
-      if (isNaN(segCount) || segCount < 1 || Math.floor(segCount) !== segCount){
-        return paramError("等分的段數要填 1 以上的整數（每段各分這麼多等分）。");
-      }
-      if (segCount * segments.length > 5000){
-        return paramError("每段分 " + segCount + " 等分、共 " + segments.length +
-          " 段會超過 5000 個點，清單會太長，請改小段數。");
-      }
-      segments.forEach(function(seg){
-        for (var j = 1; j < segCount; j++){
-          list.push(makePoint(seg, j / segCount, "point", "第" + (seg.i + 1) + "段"));
         }
-      });
-      els.divideNote.innerHTML =
-        "每段各分成 <b>" + segCount + " 等分</b>，整條共產生 <b>" + (segCount - 1) * segments.length +
-        " 個</b>新座標。各段每小段長：" +
-        listCap(segments.map(function(seg){
-          return segName(seg) + " " + fmt(seg.len / segCount, 3) + " m";
-        })) + "。";
-    }
-    else if (state.mode === "midpoint"){
-      var ratio = parseNum(els.ratio.value);
-      if (isNaN(ratio) || ratio < 0 || ratio > 100){
-        return paramError("位置比例要填 0 到 100 之間的數字（%）。");
       }
-      segments.forEach(function(seg){
-        var isMid = Math.abs(ratio - 50) < 1e-9;
-        list.push(makePoint(seg, ratio / 100, isMid ? "mid" : "ratio",
-          "第" + (seg.i + 1) + "段" + (isMid ? "中間點" : " " + fmt(ratio, ratio % 1 ? 1 : 0) + "% 處"),
-          isMid ? "M" + (seg.i + 1) : fmt(ratio, 0) + "%"));
-      });
-      els.ratioRead.innerHTML =
-        "每段取 <b>" + fmt(ratio, ratio % 1 ? 1 : 0) + "%</b> 處的點" +
-        (Math.abs(ratio - 50) < 1e-9 ? "，就是每段的正中間點" : "") + "，整條共 " + segments.length + " 個。";
     }
 
-    if (state.mode !== "midpoint" && state.includeMid){
+    if (hasMode("divide")){
+      var segCount = parseNum(els.segments.value);
+      if (isNaN(segCount) || segCount < 1 || Math.floor(segCount) !== segCount){
+        errors.push("等分：段數要填 1 以上的整數（每段各分這麼多等分），這一項先跳過。");
+        els.divideNote.textContent = "段數填好後，這裡會說明等分的結果。";
+      } else if (segCount * segments.length > 5000){
+        errors.push("等分：每段分 " + segCount + " 等分、共 " + segments.length +
+          " 段會超過 5000 個點，這一項先跳過，請改小段數。");
+        els.divideNote.textContent = "等分點會太多，請改小段數。";
+      } else {
+        lineValid = true;
+        segments.forEach(function(seg){
+          for (var j = 1; j < segCount; j++){
+            list.push(segPoint(seg, j / segCount, "等分"));
+          }
+        });
+        els.divideNote.innerHTML =
+          "每段各分成 <b>" + segCount + " 等分</b>，整條共產生 <b>" + (segCount - 1) * segments.length +
+          " 個</b>新座標。各段每小段長：" +
+          listCap(segments.map(function(seg){
+            return segName(seg) + " " + fmt(seg.len / segCount, 3) + " m";
+          })) + "。";
+      }
+    }
+
+    if (hasMode("midpoint")){
+      var ratio = parseNum(els.ratio.value);
+      if (isNaN(ratio) || ratio < 0 || ratio > 100){
+        errors.push("中間點：位置比例要填 0 到 100 之間的數字（%），這一項先跳過。");
+        els.ratioRead.textContent = "比例填好後，這裡會說明位置。";
+      } else {
+        midpointValid = true;
+        segments.forEach(function(seg){
+          var isMid = Math.abs(ratio - 50) < 1e-9;
+          list.push(makePoint(seg, ratio / 100, isMid ? "mid" : "ratio",
+            "第" + (seg.i + 1) + "段" + (isMid ? "中間點" : " " + fmt(ratio, ratio % 1 ? 1 : 0) + "% 處"),
+            isMid ? "M" + (seg.i + 1) : fmt(ratio, 0) + "%"));
+        });
+        els.ratioRead.innerHTML =
+          "每段取 <b>" + fmt(ratio, ratio % 1 ? 1 : 0) + "%</b> 處的點" +
+          (Math.abs(ratio - 50) < 1e-9 ? "，就是每段的正中間點" : "") + "，整條共 " + segments.length + " 個。";
+      }
+    }
+
+    if (hasMode("offset")){
+      var oDist = parseNum(els.offsetDist.value);
+      var fixedAz = null, offsetBad = false;
+      if (isNaN(oDist) || oDist === 0){
+        errors.push("偏移：偏移距離要填不等於 0 的數字（公尺），這一項先跳過；填負數等於往反方向偏移。");
+        els.offsetNote.textContent = "偏移距離填好後，這裡會說明偏移的結果。";
+        offsetBad = true;
+      } else if (state.offsetDir !== "perp"){
+        fixedAz = parseNum(els.offsetAz.value);
+        if (isNaN(fixedAz)){
+          errors.push("偏移：方位角要填數字（度），北 0°、東 90°、南 180°、西 270°，這一項先跳過。");
+          els.offsetNote.textContent = "方位角填好後，這裡會說明偏移的結果。";
+          offsetBad = true;
+        } else {
+          fixedAz = ((fixedAz % 360) + 360) % 360;
+        }
+      }
+      if (!offsetBad){
+        offsetValid = true;
+        var travelAzAtVertex = function(ci){
+          if (ci === 0) return segments[0].az;
+          if (ci === controls.length - 1) return segments[segments.length - 1].az;
+          var pp = segments[ci - 1], qq = segments[ci];
+          var avgN = pp.dN / pp.len + qq.dN / qq.len;
+          var avgE = pp.dE / pp.len + qq.dE / qq.len;
+          if (Math.hypot(avgN, avgE) < 1e-9) return qq.az;
+          return azimuthDeg(avgN, avgE);
+        };
+        var bases = [];
+        if (state.offsetBasePoly === "all" || state.offsetBasePoly === "start" || state.offsetBasePoly === "end"){
+          var idxs = state.offsetBasePoly === "all"
+            ? controls.map(function(c){ return c.i; })
+            : [state.offsetBasePoly === "start" ? 0 : controls.length - 1];
+          idxs.forEach(function(ci){
+            var c = controls[ci], vp = vertexPoint(ci);
+            bases.push({ name:(ci === 0 ? "起點 " : ci === controls.length - 1 ? "終點 " : "原點 ") + c.name,
+                         short:c.name, n:c.n, e:c.e, h:vp.h, hProvided:!isNaN(c.h),
+                         travelAz:travelAzAtVertex(ci) });
+          });
+        } else {
+          bases.push({ name:"整條正中間點", short:"正中間", n:mid.n, e:mid.e,
+                       h:mid.h, hProvided:false, travelAz:midLoc.seg.az });
+        }
+        var dirText = state.offsetDir === "perp"
+          ? (state.offsetSide === "left" ? "左側" : "右側")
+          : "方位角 " + fmt(fixedAz, 2) + "°";
+        controls.forEach(function(c, ci){ list.push(vertexPoint(ci)); });
+        if (state.offsetBasePoly === "mid") list.push(midPoint);
+        bases.forEach(function(b){
+          var oAz = state.offsetDir === "perp"
+            ? b.travelAz + (state.offsetSide === "left" ? -90 : 90) : fixedAz;
+          oAz = ((oAz % 360) + 360) % 360;
+          var rad = oAz * Math.PI / 180;
+          offsetList.push({
+            s:Math.abs(oDist), t:0, kind:"offset", sources:[], segLabel:"",
+            n:b.n + oDist * Math.cos(rad), e:b.e + oDist * Math.sin(rad),
+            h:b.h, hBase:b.h, hTweak:0, hProvided:b.hProvided,
+            baseN:b.n, baseE:b.e,
+            label:b.short + " 偏移・" + dirText, shortLabel:b.short + "偏移點",
+            distLabel:"偏移 " + fmt(Math.abs(oDist), 3) + " m"
+          });
+        });
+        var fromText = state.offsetBasePoly === "all"
+          ? "全部 <b>" + controls.length + " 個原點</b>"
+          : "<b>" + escHtml(bases[0].name) + "</b>";
+        els.offsetNote.innerHTML =
+          "從" + fromText + "往<b>" + dirText + "</b>偏移 <b>" + fmt(Math.abs(oDist), 3) + " m</b>" +
+          (oDist < 0 ? "（距離填負數，實際往反方向）" : "") + "。" +
+          (state.offsetDir === "perp"
+            ? "左／右以沿整條線行進的方向為準，轉折點取相鄰兩段的平均方向；偏移距離是離原點的實際距離。"
+            : "每個偏移點的座標變化相同：ΔN <b>" + signed(oDist * Math.cos(fixedAz * Math.PI / 180), 3) +
+              " m</b>、ΔE <b>" + signed(oDist * Math.sin(fixedAz * Math.PI / 180), 3) + " m</b>。") +
+          "偏移點高程與原點相同。";
+        var straightAz = azimuthDeg(base.dN, base.dE);
+        els.offsetAzRef.textContent = "起點→終點直線方位角 " + fmt(straightAz, 2) +
+          "°，反向 " + fmt((straightAz + 180) % 360, 2) + "°";
+      }
+    }
+
+    var anyValid = lineValid || midpointValid || offsetValid;
+
+    if ((hasMode("distance") || hasMode("divide")) && state.includeMid && anyValid){
       segments.forEach(function(seg){
         list.push(makePoint(seg, 0.5, "mid", "第" + (seg.i + 1) + "段中間點", "M" + (seg.i + 1)));
       });
     }
-    if (state.mode === "midpoint" || state.includeEnds){
+    if ((hasMode("distance") || hasMode("divide")) && !state.includeEnds){
+      list = list.filter(function(pt){
+        return pt.kind !== "start" && pt.kind !== "end" && pt.kind !== "vertex";
+      });
+    } else if (anyValid && (midpointValid || offsetValid || state.includeEnds)){
       controls.forEach(function(c, ci){ list.push(vertexPoint(ci)); });
     }
 
     list.sort(function(x, y){ return x.s - y.s; });
     var rank = { point:1, ratio:2, mid:3, vertex:4, start:4, end:4 };
     var merged = [];
-    list.forEach(function(p){
+    list.forEach(function(pt){
       var last = merged[merged.length - 1];
-      if (last && Math.abs(last.s - p.s) < 1e-4){
-        if (rank[p.kind] > rank[last.kind]) merged[merged.length - 1] = p;
+      if (last && Math.abs(last.s - pt.s) < 1e-4){
+        var union = last.sources.slice();
+        pt.sources.forEach(function(src){
+          if (union.indexOf(src) < 0) union.push(src);
+        });
+        if (rank[pt.kind] > rank[last.kind]){
+          pt.sources = union;
+          merged[merged.length - 1] = pt;
+        } else {
+          last.sources = union;
+        }
         return;
       }
-      merged.push(p);
+      merged.push(pt);
     });
-    merged.forEach(function(p, idx){ p.idx = idx + 1; });
-    base.points = merged;
+    merged.forEach(function(pt){ sortSources(pt.sources); });
+    var points = merged.concat(offsetList);
+    if (points.length > 6000){
+      base.points = [];
+      base.error = "選的劃分方式加起來會產生超過 6000 個點，清單會太長，請改大間距、改小等分段數，或先關掉其中一種方式。";
+      return base;
+    }
+    points.forEach(function(pt, idx){ pt.idx = idx + 1; });
+    base.points = points;
+    base.error = errors.length ? errors.join(" ") : null;
     return base;
   }
 
+  /* ---------- rendering ---------- */
   function kindLabel(p){
-    if (p.label) return p.label;
+    var sources = p.sources || [];
+    var suffix = sources.length ? "（" + sources.join("＋") + "）" : "";
+    if (p.segLabel) return p.segLabel + (sources.length ? "・" + sources.join("＋") : "");
+    if (p.label){
+      if (p.kind === "start" || p.kind === "end" || p.kind === "vertex") return p.label;
+      return p.label + suffix;
+    }
     if (p.kind === "start") return "起點 A";
     if (p.kind === "end") return "終點 B";
-    if (p.kind === "mid") return "中間點";
-    if (p.kind === "ratio") return fmt(p.t*100, p.t*100 % 1 ? 1 : 0) + "% 處";
+    if (p.kind === "mid") return "中間點" + suffix;
+    if (p.kind === "ratio") return fmt(p.t*100, p.t*100 % 1 ? 1 : 0) + "% 處" + suffix;
+    if (p.kind === "point" && sources.length) return sources.join("＋") + "點";
     return "";
   }
   function kindClass(p){
@@ -1392,6 +1514,12 @@
     if (p.kind === "mid" || p.kind === "ratio") return "tag mid";
     if (p.kind === "vertex") return "tag vertex";
     if (p.kind === "offset") return "tag offset";
+    if (p.kind === "point"){
+      var sources = p.sources || [];
+      if (sources.length > 1) return "tag both";
+      if (sources[0] === "等分") return "tag divide";
+      if (sources[0] === "定距") return "tag distance";
+    }
     return "tag";
   }
   function dotColor(p){
@@ -1400,12 +1528,20 @@
     if (p.kind === "mid" || p.kind === "ratio") return "var(--orange)";
     if (p.kind === "vertex") return "var(--teal)";
     if (p.kind === "offset") return "var(--violet)";
+    if (p.kind === "point"){
+      var sources = p.sources || [];
+      if (sources.length > 1) return "linear-gradient(90deg,var(--teal) 50%,var(--blue) 50%)";
+      if (sources[0] === "等分") return "var(--blue)";
+      if (sources[0] === "定距") return "var(--teal)";
+    }
     return "var(--muted)";
   }
 
   function updateElevNote(r){
     var ev = (r && r.elev) || { hasH:false, onlyOne:false, ampValid:true, ampCm:NaN };
-    if (state.mode === "offset" && ev.hasH){
+    var offsetSuffix = (hasMode("offset") && selectedModeNames().length > 1 && ev.hasH)
+      ? "偏移點的高程與原座標相同，不另外微調。" : "";
+    if (hasMode("offset") && selectedModeNames().length === 1 && ev.hasH){
       var fromMid = state.inputMode === "poly"
         ? state.offsetBasePoly === "mid" : state.offsetBase === "mid";
       els.elevNote.innerHTML = "偏移模式：偏移點的高程<b>與原座標相同</b>，不另外微調" +
@@ -1416,10 +1552,11 @@
       els.elevNote.innerHTML = state.inputMode === "poly"
         ? "尚未填高程：在每個原點填入<b>原座標高程 H</b>，新座標就會自動帶高程。每段照該段兩端原高程內插，只填部分原點也可以。"
         : "尚未填高程：在起點 A / 終點 B 填入<b>原座標高程 H</b>，新座標就會自動帶高程。兩端都填照直線內插，只填一端以該高程為基準微調。";
+      els.elevNote.innerHTML += offsetSuffix;
       return;
     }
     if (!ev.ampValid){
-      els.elevNote.innerHTML = "微調幅度請填 <b>0～50</b> 之間的數字（cm），目前先不微調，高程為內插值。";
+      els.elevNote.innerHTML = "微調幅度請填 <b>0～50</b> 之間的數字（cm），目前先不微調，高程為內插值。" + offsetSuffix;
       return;
     }
     var base;
@@ -1437,9 +1574,9 @@
       els.elevNote.innerHTML = base + "，再微調 <b>±" + fmt(ev.ampCm, ev.ampCm % 1 ? 1 : 0) +
         " cm 以內</b>（越靠近" + (state.inputMode === "poly" ? "原點" : "起終點") +
         "微調越小，" + (state.inputMode === "poly" ? "每個原點" : "起終點") +
-        "原高程不動）。清單 H 下方橘字是每點實際微調量，不滿意可按「換一組微調」。";
+        "原高程不動）。清單 H 下方橘字是每點實際微調量，不滿意可按「換一組微調」。" + offsetSuffix;
     } else {
-      els.elevNote.innerHTML = base + "，微調已關閉，高程就是內插值，不另外調整。";
+      els.elevNote.innerHTML = base + "，微調已關閉，高程就是內插值，不另外調整。" + offsetSuffix;
     }
   }
 
@@ -1460,6 +1597,7 @@
       return;
     }
 
+    // summary always shown once the input points are valid
     els.summaryBlock.style.display = "";
     var az = azimuthDeg(r.dN, r.dE);
     if (r.poly){
@@ -1507,24 +1645,31 @@
     if (r.error){
       els.errorBox.textContent = r.error;
       els.errorBox.classList.add("show");
-      els.rows.innerHTML = '<div class="empty">修正上面的設定後，這裡會列出算出的新座標。</div>';
-      els.countPill.textContent = "0 點";
-      drawDiagram(r);
-      return;
+    } else {
+      els.errorBox.classList.remove("show");
     }
-    els.errorBox.classList.remove("show");
 
-    els.countPill.textContent = r.points.length + " 點";
-    els.distHead.textContent = state.mode === "offset" ? "距離 (m)"
+    var modeNames = selectedModeNames();
+    els.countPill.textContent = (modeNames.length > 1 ? modeNames.join("＋") + "・" : "") +
+      r.points.length + " 點";
+    els.distHead.textContent = (hasMode("offset") && modeNames.length === 1) ? "距離 (m)"
       : (r.poly ? "累計里程 (m)" : "距起點 (m)");
-    els.resultHint.textContent = state.mode === "offset"
+    els.resultHint.textContent = (hasMode("offset") && modeNames.length === 1)
       ? "紫色列是偏移出的新座標，「距離」是它離原座標的偏移距離；偏移點高程與原座標相同。"
-      : (r.poly
-        ? "「累計里程」是從第一個原點沿整條線走到該點的距離，備註標明它在哪一段；「高程 H」下方橘字是該點相對內插值的實際微調量。"
-        : "「距起點」是沿 A→B 直線離起點 A 的距離；「高程 H」下方橘字是該點相對內插值的實際微調量。");
+      : hasMode("offset")
+        ? "清單先列線上的點（" + (r.poly ? "累計里程" : "距起點") +
+          "），紫色列是偏移點，距離欄寫「偏移 X m」；備註標明每個點是哪種劃分方式算出來的，重疊的點只列一次。"
+        : modeNames.length > 1
+          ? "「" + (r.poly ? "累計里程" : "距起點") +
+            "」是沿線走到該點的距離；備註標明每個點是哪種劃分方式算出來的，重疊的點只列一次。「高程 H」下方橘字是該點相對內插值的實際微調量。"
+          : (r.poly
+            ? "「累計里程」是從第一個原點沿整條線走到該點的距離，備註標明它在哪一段；「高程 H」下方橘字是該點相對內插值的實際微調量。"
+            : "「距起點」是沿 A→B 直線離起點 A 的距離；「高程 H」下方橘字是該點相對內插值的實際微調量。");
 
     if (!r.points.length){
-      els.rows.innerHTML = '<div class="empty">目前設定下沒有產生任何點。<br>可以打開包含原點／中間點的開關，或改小間距。</div>';
+      els.rows.innerHTML = '<div class="empty">' + (r.error
+        ? "修正上面的設定後，這裡會列出算出的新座標。"
+        : "目前設定下沒有產生任何點。<br>可以打開包含原點／中間點的開關，或改小間距。") + '</div>';
     } else {
       var html = "";
       r.points.forEach(function(p, i){
@@ -1567,6 +1712,7 @@
   function drawDiagram(r){
     var W = 640, H = 300, pad = 46;
     var svg = "";
+    // north arrow
     svg += '<g font-family="IBM Plex Mono,monospace" font-size="15" font-weight="600">' +
       '<line x1="' + (W-34) + '" y1="52" x2="' + (W-34) + '" y2="22" stroke="var(--muted)" stroke-width="2"/>' +
       '<path d="M ' + (W-41) + ' 30 L ' + (W-34) + ' 16 L ' + (W-27) + ' 30 Z" fill="var(--muted)"/>' +
@@ -1593,11 +1739,13 @@
     var extent = Math.max(maxE - minE, maxN - minN, 1e-6);
     var spanE = Math.max(maxE - minE, extent * 0.18, 1e-6);
     var spanN = Math.max(maxN - minN, extent * 0.18, 1e-6);
+    // expand the smaller span so the scale is uniform (true bearing)
     var scale = Math.min((W - pad*2) / spanE, (H - pad*2) / spanN);
     var cE = (minE + maxE) / 2, cN = (minN + maxN) / 2;
     function X(e){ return W/2 + (e - cE) * scale; }
     function Y(n){ return H/2 - (n - cN) * scale; }
 
+    // faint grid
     var gx, gy;
     for (gx = pad; gx <= W - pad; gx += 56){
       svg += '<line x1="' + gx + '" y1="18" x2="' + gx + '" y2="' + (H-18) + '" stroke="var(--line)" stroke-width="1" opacity="0.55"/>';
@@ -1606,23 +1754,27 @@
       svg += '<line x1="' + pad + '" y1="' + gy + '" x2="' + (W-pad) + '" y2="' + gy + '" stroke="var(--line)" stroke-width="1" opacity="0.55"/>';
     }
 
+    // main line (a polyline through every original point in multi-point mode)
     var linePts = r.poly
       ? r.poly.controls.map(function(c){ return X(c.e) + "," + Y(c.n); }).join(" ")
       : X(A.e) + "," + Y(A.n) + " " + X(B.e) + "," + Y(B.n);
     svg += '<polyline points="' + linePts + '" fill="none" stroke="var(--teal)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>';
 
+    // dashed offset line joining the offset points
     var offsetPts = (r.points || []).filter(function(p){ return p.kind === "offset"; });
     if (offsetPts.length > 1){
       svg += '<polyline points="' + offsetPts.map(function(p){ return X(p.e) + "," + Y(p.n); }).join(" ") +
              '" fill="none" stroke="var(--violet)" stroke-width="2.5" stroke-dasharray="8 6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"/>';
     }
 
+    // dashed connectors from original points to their offset points
     (r.points || []).forEach(function(p){
       if (p.kind !== "offset") return;
       svg += '<line x1="' + X(p.baseE) + '" y1="' + Y(p.baseN) + '" x2="' + X(p.e) + '" y2="' + Y(p.n) +
              '" stroke="var(--violet)" stroke-width="2.5" stroke-dasharray="7 5" stroke-linecap="round"/>';
     });
 
+    // distance labels: one per segment, offset perpendicular
     var labelSegs = r.poly ? r.poly.segments
       : [{ from:A, to:B, len:r.dist }];
     if (labelSegs.length <= 12){
@@ -1638,6 +1790,7 @@
       });
     }
 
+    // points (draw small ones first, special ones on top)
     var pts = (r.points && r.points.length) ? r.points : (r.poly
       ? r.poly.controls.map(function(c, ci){
           return { idx:ci + 1, shortLabel:c.name,
@@ -1656,13 +1809,19 @@
     order.forEach(function(i){
       var p = pts[i];
       var special = p.kind !== "point";
-      var rad = p.kind === "vertex" ? 9 : (special ? 10 : 6);
+      var pSources = p.sources || [];
+      var rad = p.kind === "vertex" ? 9 : (special ? 10 : (pSources.length > 1 ? 7 : 6));
       var fill = p.kind === "start" ? "var(--teal)"
                : p.kind === "end" ? "var(--dark)"
                : (p.kind === "mid" || p.kind === "ratio") ? "var(--orange)"
                : p.kind === "offset" ? "var(--violet)"
+               : pSources.length > 1 ? "var(--teal)"
                : "var(--card)";
-      var stroke = p.kind === "vertex" ? "var(--teal)" : (special ? "var(--card)" : "var(--teal)");
+      var stroke = p.kind === "vertex" ? "var(--teal)"
+                 : special ? "var(--card)"
+                 : pSources.length > 1 ? "var(--blue)"
+                 : pSources[0] === "等分" ? "var(--blue)"
+                 : "var(--teal)";
       svg += '<circle data-pt="' + i + '" cx="' + X(p.e) + '" cy="' + Y(p.n) + '" r="' + rad + '"' +
              ' fill="' + fill + '" stroke="' + stroke + '" stroke-width="3" style="cursor:pointer">' +
              '<title>P' + p.idx + '　N ' + fmt(p.n, state.decimals) + '，E ' + fmt(p.e, state.decimals) +
@@ -1692,6 +1851,7 @@
         (pts.length > 3 ? "，圖上共 " + pts.length + " 個點。" : "。");
   }
 
+  /* ---------- copy / download ---------- */
   function pointLine(p){
     return fmt(p.n, state.decimals) + ", " + fmt(p.e, state.decimals) +
       (p.h != null ? ", " + fmt(p.h, state.decimals) : "");
@@ -1710,7 +1870,7 @@
   $("copyTableBtn").addEventListener("click", function(){
     if (!state.points.length){ toast("目前沒有可複製的點"); return; }
     var withH = hasAnyH();
-    var lines = ["編號\t" + els.distHead.textContent.replace(" (m)","(m)") + "\tN\tE" + (withH ? "\t高程H(m)\t微調(m)" : "") + "\t備註"];
+    var lines = ["編號\t" + els.distHead.textContent.replace(" (m)", "(m)") + "\tN\tE" + (withH ? "\t高程H(m)\t微調(m)" : "") + "\t備註"];
     state.points.forEach(function(p){
       lines.push("P" + p.idx + "\t" + fmt(p.s,3) + "\t" + fmt(p.n,state.decimals) +
                  "\t" + fmt(p.e,state.decimals) +
@@ -1732,7 +1892,7 @@
   $("downloadBtn").addEventListener("click", function(){
     if (!state.points.length){ toast("目前沒有可下載的點"); return; }
     var withH = hasAnyH();
-    var lines = ["編號," + els.distHead.textContent.replace(" (m)","(m)") + ",N,E" + (withH ? ",高程H(m),微調(m)" : "") + ",備註"];
+    var lines = ["編號," + els.distHead.textContent.replace(" (m)", "(m)") + ",N,E" + (withH ? ",高程H(m),微調(m)" : "") + ",備註"];
     state.points.forEach(function(p){
       lines.push("P" + p.idx + "," + fmt(p.s,3) + "," + fmt(p.n,state.decimals) +
                  "," + fmt(p.e,state.decimals) +
@@ -1773,6 +1933,8 @@
     }
   }
 
+  /* ---------- input wiring ---------- */
+  // paste "N, E" (or space / tab / semicolon separated) into an N field -> split
   function attachPairSplit(nEl, eEl, hEl){
     function trySplit(){
       var raw = nEl.value;
@@ -1835,6 +1997,7 @@
     els.aN.focus();
   });
 
+  /* ---------- multi-point input wiring ---------- */
   function renderPolyList(){
     els.polyList.innerHTML = state.polyPoints.map(function(p, i){
       var name = polyName(i);
@@ -1868,6 +2031,7 @@
     var row = ev.target.closest("[data-poly-row]");
     var i = Number(row.getAttribute("data-poly-row"));
     var field = input.getAttribute("data-field");
+    // pasting "N, E, H" into the N field splits across the row
     if (field === "n" && /[,;\t]/.test(input.value)){
       var parts = input.value.split(/[,;\t ]+/).filter(function(x){ return x !== ""; });
       if (parts.length >= 2 && !isNaN(parseNum(parts[0])) && !isNaN(parseNum(parts[1]))){
@@ -1954,7 +2118,7 @@
         name = tokens.shift();
       } else if (tokens.length >= 4 && /^-?\d+$/.test(tokens[0]) &&
                  Math.abs(parseNum(tokens[1])) > 10000){
-        name = tokens.shift();
+        name = tokens.shift(); // leading point number, e.g. Excel export
       }
       if (tokens.length < 2 || isNaN(parseNum(tokens[0])) || isNaN(parseNum(tokens[1]))){
         bad.push(li + 1);
@@ -1985,17 +2149,26 @@
       (truncated ? "（超過 200 個，只取前 200 個）" : ""));
   });
 
+  /* input mode: two points vs a string of points */
   function syncModeUI(){
-    $("param-distance").hidden = state.mode !== "distance";
-    $("param-divide").hidden = state.mode !== "divide";
-    $("param-midpoint").hidden = state.mode !== "midpoint";
-    $("param-offset").hidden = state.mode !== "offset";
-    $("toggleMid").hidden = state.mode === "midpoint" || state.mode === "offset";
-    $("toggleEnds").hidden = state.mode === "midpoint" || state.mode === "offset";
-    $("toggleFromEnd").hidden = state.mode !== "distance" || state.inputMode === "poly";
-    $("distanceOriginWrap").hidden = !(state.inputMode === "poly" && state.mode === "distance");
+    document.querySelectorAll("[data-mode]").forEach(function(b){
+      b.setAttribute("aria-pressed", hasMode(b.getAttribute("data-mode")) ? "true" : "false");
+    });
+    $("param-distance").hidden = !hasMode("distance");
+    $("param-divide").hidden = !hasMode("divide");
+    $("param-midpoint").hidden = !hasMode("midpoint");
+    $("param-offset").hidden = !hasMode("offset");
+    var lineMode = hasMode("distance") || hasMode("divide");
+    $("toggleMid").hidden = !lineMode;
+    $("toggleEnds").hidden = !lineMode;
+    $("toggleFromEnd").hidden = !hasMode("distance") || state.inputMode === "poly";
+    $("distanceOriginWrap").hidden = !(state.inputMode === "poly" && hasMode("distance"));
     $("offsetBasePairWrap").hidden = state.inputMode === "poly";
     $("offsetBasePolyWrap").hidden = state.inputMode !== "poly";
+    var names = selectedModeNames();
+    $("modeSummary").innerHTML = names.length > 1
+      ? "目前同時使用 <b>" + names.join("＋") + "</b>（共 " + names.length + " 種），結果合併成一份清單。"
+      : "目前使用 <b>" + names[0] + "</b>，再點其他方式可以同時一起算。";
   }
   function syncInputModeUI(){
     var poly = state.inputMode === "poly";
@@ -2044,19 +2217,26 @@
     });
   });
 
-  var modeBtns = document.querySelectorAll("[data-mode]");
-  modeBtns.forEach(function(btn){
+  /* 劃分方式可同時多選：點一下開／關，至少保留一種 */
+  document.querySelectorAll("[data-mode]").forEach(function(btn){
     btn.addEventListener("click", function(){
-      state.mode = btn.getAttribute("data-mode");
-      modeBtns.forEach(function(b){
-        b.setAttribute("aria-pressed", b === btn ? "true" : "false");
-      });
+      var m = btn.getAttribute("data-mode");
+      if (state.modes[m] && selectedModeNames().length === 1){
+        toast("至少要選一種劃分方式");
+        return;
+      }
+      state.modes[m] = !state.modes[m];
       syncModeUI();
       state.selected = -1;
       render();
+      var names = selectedModeNames();
+      toast(names.length > 1
+        ? "目前同時使用：" + names.join("＋")
+        : "目前使用：" + names[0]);
     });
   });
 
+  /* chips */
   function chipGroup(containerId, attr, inputEl){
     var chips = document.querySelectorAll("#" + containerId + " .chip");
     chips.forEach(function(chip){
@@ -2097,6 +2277,7 @@
     });
   }
 
+  /* toggles */
   function wireToggle(id, key){
     var btn = $(id);
     btn.addEventListener("click", function(){
@@ -2118,6 +2299,7 @@
   wireToggle("toggleMid", "includeMid");
   wireToggle("toggleFromEnd", "fromEnd");
 
+  /* offset controls */
   function syncOffsetUI(){
     document.querySelectorAll("[data-offset-base]").forEach(function(b){
       b.setAttribute("aria-pressed", b.getAttribute("data-offset-base") === state.offsetBase ? "true" : "false");
@@ -2169,6 +2351,7 @@
   $("offsetAzBA").addEventListener("click", function(){ setOffsetAzFromAB(true); });
   syncOffsetUI();
 
+  /* decimals */
   document.querySelectorAll("[data-decimals]").forEach(function(chip){
     chip.addEventListener("click", function(){
       state.decimals = Number(chip.getAttribute("data-decimals"));
