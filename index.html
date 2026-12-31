@@ -114,6 +114,7 @@
     font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:18px;font-weight:500;
   }
   .field input::placeholder{color:var(--muted);opacity:.55;font-size:15px}
+  .field input.name-field{font-family:inherit;font-size:17px;font-weight:700}
   .swap-col{display:flex;align-items:center}
   .swap-btn{
     width:46px;height:46px;border-radius:50%;border:1.5px solid var(--line);
@@ -146,9 +147,10 @@
   .bulk-box textarea::placeholder{color:var(--muted);opacity:.65}
   .poly-list{display:grid;gap:10px}
   .poly-row{
-    display:grid;grid-template-columns:52px 1fr 1fr .72fr auto;gap:10px;align-items:end;
+    display:grid;grid-template-columns:46px 1.05fr 1fr 1fr .72fr auto;gap:10px;align-items:end;
     border:1.5px solid var(--line);border-radius:14px;padding:12px;background:var(--card-2);
   }
+  .poly-row .field input.name-field{font-size:16px}
   .poly-name{
     align-self:center;justify-self:center;min-width:42px;height:42px;padding:0 8px;border-radius:50%;
     background:var(--teal);color:#fff;display:grid;place-items:center;
@@ -286,8 +288,29 @@
   .elev-note b{color:var(--ink)}
 
   /* ---------- diagram ---------- */
-  .diagram-wrap{background:var(--card-2);border:1px solid var(--line);border-radius:14px;padding:8px 4px 2px}
-  svg.diagram{width:100%;height:auto;display:block}
+  .diagram-wrap{position:relative;overflow:hidden;background:var(--card-2);border:1px solid var(--line);border-radius:14px;padding:8px 4px 2px}
+  svg.diagram{width:100%;height:auto;display:block;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+  svg.diagram.dragging{cursor:grabbing}
+  .diagram-tools{
+    position:absolute;top:10px;left:10px;z-index:2;display:flex;align-items:center;gap:2px;
+    background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:3px;
+    box-shadow:0 4px 14px rgba(21,42,36,.12);
+  }
+  .diagram-tools button{
+    min-width:40px;height:40px;padding:0 10px;border:none;border-radius:999px;background:transparent;
+    color:var(--teal);font-size:19px;font-weight:800;line-height:1;
+  }
+  .diagram-tools button:active{background:var(--teal-soft)}
+  .diagram-tools button.reset{font-size:13.5px;color:var(--muted)}
+  .diagram-tools .zoom-label{
+    min-width:52px;text-align:center;font-family:"IBM Plex Mono",monospace;
+    font-size:13px;font-weight:600;color:var(--muted);
+  }
+  .north-badge{
+    position:absolute;top:12px;right:14px;z-index:2;pointer-events:none;
+    font-family:"IBM Plex Mono",monospace;font-size:15px;font-weight:700;color:var(--muted);
+    background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:6px 11px;
+  }
   .diagram-cap{margin:10px 2px 0;color:var(--muted);font-size:13px;line-height:1.6}
   .legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px;font-size:13.5px;color:var(--muted)}
   .legend span{display:inline-flex;align-items:center;gap:7px}
@@ -307,9 +330,22 @@
   @media (prefers-color-scheme: dark){.primary-btn{color:#0b1512}}
   .primary-btn:active{filter:brightness(.92)}
   .actions .ghost-btn{min-height:48px;border-radius:12px}
+  .ghost-btn:disabled{opacity:.4;cursor:default}
+
+  .name-settings{
+    border:1.5px solid var(--line);border-radius:14px;background:var(--card-2);
+    padding:14px;margin:12px 0 4px;
+  }
+  .name-settings .ns-title{font-weight:900;font-size:15.5px;margin-bottom:10px}
+  .name-settings .ns-row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+  .name-settings .field{margin:0;flex:1 1 130px;max-width:220px}
+  .name-settings .field input{min-height:48px;font-size:17px;text-align:center}
+  .name-settings .ghost-btn{align-self:center}
+  .name-settings .ns-note{margin:10px 0 0;color:var(--muted);font-size:13.5px;line-height:1.6}
+  .name-settings .ns-note b{color:var(--ink)}
 
   .row-head,.row{
-    display:grid;grid-template-columns:56px 104px 1fr 1fr 128px auto 52px;gap:10px;align-items:center;
+    display:grid;grid-template-columns:148px 104px 1fr 1fr 128px auto 52px;gap:10px;align-items:center;
   }
   .coord .tweak{display:block;font-size:11.5px;color:var(--orange);font-weight:700;margin-top:1px}
   .coord .tweak.plain{color:var(--muted);font-weight:500}
@@ -324,8 +360,16 @@
   .row.is-mid{background:var(--orange-soft)}
   .row.is-offset{background:var(--violet-soft)}
   .row.is-mid.selected{box-shadow:inset 0 0 0 2px var(--orange)}
-  .idx{display:flex;align-items:center;gap:8px;font-weight:900;font-family:"IBM Plex Mono",monospace;font-size:15px}
-  .idx .dot{width:12px;height:12px}
+  .idx{display:flex;align-items:center;gap:8px;font-weight:900;font-size:15px;min-width:0}
+  .idx .dot{width:12px;height:12px;flex:none}
+  .name-input{
+    flex:1;min-width:0;min-height:42px;padding:6px 9px;border-radius:9px;
+    border:1.5px dashed transparent;background:transparent;color:var(--ink);
+    font-size:15.5px;font-weight:800;
+  }
+  .name-input:hover{border-color:var(--line);background:var(--card)}
+  .name-input:focus{border-color:var(--teal);border-style:solid;background:var(--card);outline:none}
+  .row.is-original .name-input{color:var(--teal)}
   .dist{font-family:"IBM Plex Mono",monospace;font-size:14.5px;color:var(--muted);white-space:nowrap}
   .coord{font-family:"IBM Plex Mono",monospace;font-size:16px;font-weight:500;word-break:break-all}
   .coord .axis{color:var(--muted);font-size:12px;margin-right:5px}
@@ -364,8 +408,9 @@
     .wrap{padding:16px 12px 44px}
     .card{padding:16px 14px}
     .points{grid-template-columns:1fr;gap:10px}
-    .poly-row{grid-template-columns:44px 1fr 1fr;grid-template-areas:"name n e" "name h actions";gap:9px;padding:11px}
-    .poly-name{grid-area:name;min-width:38px;height:38px;font-size:15px}
+    .poly-row{grid-template-columns:44px 1fr 1fr;grid-template-areas:"badge pname pname" "badge n e" "badge h actions";gap:9px;padding:11px}
+    .poly-name{grid-area:badge;min-width:38px;height:38px;font-size:15px}
+    .poly-row .f-name{grid-area:pname}
     .poly-row .f-n{grid-area:n}.poly-row .f-e{grid-area:e}.poly-row .f-h{grid-area:h}
     .poly-actions{grid-area:actions;justify-content:flex-end}
     .mini-btn{width:40px;height:48px}
@@ -387,6 +432,8 @@
       gap:6px 10px;padding:14px 12px;
     }
     .row .idx{grid-area:idx}
+    .name-input{flex:none;width:min(52vw,200px)}
+    .diagram-tools button{min-width:38px;height:38px}
     .row .row-copy{grid-area:copy}
     .row .coords-cell{grid-area:coords;display:grid;gap:3px}
     .row .dist{grid-area:dist}
@@ -406,7 +453,7 @@
 
   <header class="hero">
     <h1>沿著一條線，<span class="hl">劃出新座標</span></h1>
-    <p>可以只算<b>兩點之間</b>，也可以一次放入<b>一串座標連成一條線</b>，整條一起算。用<b>定距</b>、<b>等分</b>、<b>中間點</b>算出每段中間的新座標，或從原座標<b>偏移指定距離</b>（含往上一點與下一點<b>兩側同時偏移</b>），<b>劃分方式可以同時選多種</b>、結果合併成一份清單；填了<b>原座標高程 H</b>，<b>非原始座標</b>（內插點、中間點、偏移點）的高程全部都會小幅微調、相差不大，原始座標的原高程不動。結果可一鍵複製貼到 Excel 或 LINE，也可選擇<b>隱藏原始點</b>再複製。</p>
+    <p>可以只算<b>兩點之間</b>，也可以一次放入<b>一串座標連成一條線</b>，整條一起算。用<b>定距</b>、<b>等分</b>、<b>中間點</b>算出每段中間的新座標，或從原座標<b>偏移指定距離</b>（含往上一點與下一點<b>兩側同時偏移</b>），<b>劃分方式可以同時選多種</b>、結果合併成一份清單；<b>原始座標可以自訂名稱</b>，<b>新座標的名稱</b>可以設定前綴與起始編號、也能逐點改名；填了<b>原座標高程 H</b>，<b>非原始座標</b>（內插點、中間點、偏移點）的高程全部都會小幅微調、相差不大，原始座標的原高程不動。結果可一鍵複製貼到 Excel 或 LINE，也可選擇<b>隱藏原始點</b>再複製。</p>
   </header>
 
   <!-- 1. inputs -->
@@ -422,11 +469,11 @@
     <div id="polyInput" hidden>
       <div class="bulk-box">
         <label for="bulkInput">一次貼上多個座標（每行一個點，照路線順序）</label>
-        <textarea id="bulkInput" autocomplete="off" spellcheck="false" placeholder="每行一個點，例如：&#10;2601200.000, 185600.000, 102.450&#10;2601260.000, 185680.000, 102.780&#10;2601340.000, 185660.000, 103.100"></textarea>
+        <textarea id="bulkInput" autocomplete="off" spellcheck="false" placeholder="每行一個點，可開頭加原始座標名稱，例如：&#10;AE509, 2601200.000, 185600.000, 102.450&#10;AE510, 2601260.000, 185680.000, 102.780&#10;AE511, 2601340.000, 185660.000, 103.100"></textarea>
         <div class="input-tools">
           <button class="primary-btn" id="bulkImportBtn" type="button" style="min-height:46px">匯入這串座標</button>
           <button class="ghost-btn" id="polyExampleBtn" type="button">填入多點範例</button>
-          <span class="paste-note">格式：N, E, H（H 可不填）；也支援空白、Tab 分隔，或開頭加點名，如「A 2601200 185600 102.45」。從 Excel 整欄複製貼上也可以。</span>
+          <span class="paste-note">格式：名稱, N, E, H（名稱與 H 都可不填）；也支援空白、Tab 分隔。從 Excel 整欄複製貼上也可以，匯入後每個原點的名稱都能再改。</span>
         </div>
       </div>
       <div class="poly-list" id="polyList"></div>
@@ -441,7 +488,11 @@
     <div id="pairInput">
     <div class="points">
       <div class="point a">
-        <div class="point-head"><span class="dot a"></span><strong>起點 A</strong></div>
+        <div class="point-head"><span class="dot a"></span><strong id="aTitle">起點 A</strong></div>
+        <div class="field">
+          <label for="aName">原始座標名稱</label>
+          <input id="aName" class="name-field" type="text" autocomplete="off" value="A" placeholder="例：AE509" maxlength="40">
+        </div>
         <div class="field">
           <label for="aN"><span class="axis">N</span>　北座標</label>
           <input id="aN" type="text" inputmode="decimal" autocomplete="off" value="2601200.000" placeholder="例：2601200.000">
@@ -461,7 +512,11 @@
       </div>
 
       <div class="point b">
-        <div class="point-head"><span class="dot b"></span><strong>終點 B</strong></div>
+        <div class="point-head"><span class="dot b"></span><strong id="bTitle">終點 B</strong></div>
+        <div class="field">
+          <label for="bName">原始座標名稱</label>
+          <input id="bName" class="name-field" type="text" autocomplete="off" value="B" placeholder="例：AE510" maxlength="40">
+        </div>
         <div class="field">
           <label for="bN"><span class="axis">N</span>　北座標</label>
           <input id="bN" type="text" inputmode="decimal" autocomplete="off" value="2601260.000" placeholder="例：2601260.000">
@@ -710,9 +765,16 @@
   <!-- diagram -->
   <section class="card" aria-labelledby="h-diagram">
     <h2 id="h-diagram"><span class="step">3</span>位置示意圖</h2>
-    <p class="hint">上方為北（N 增加方向）、右方為東（E 增加方向），依實際方位繪製。多點連線會照輸入順序把原點連成一條線。點圖上的圓點可對照下方清單。</p>
+    <p class="hint">上方為北（N 增加方向）、右方為東（E 增加方向），依實際方位繪製。多點連線會照輸入順序把原點連成一條線。圖可以<b>拖移</b>移動位置，用左上角按鈕、滑鼠滾輪或雙指<b>放大／縮小</b>；點圖上的圓點可對照下方清單。</p>
     <div class="diagram-wrap">
-      <svg class="diagram" id="diagram" viewBox="0 0 640 300" role="img" aria-label="兩點與內插點位置示意圖"></svg>
+      <div class="diagram-tools" role="group" aria-label="示意圖縮放">
+        <button type="button" id="zoomOutBtn" aria-label="縮小示意圖" title="縮小">−</button>
+        <span class="zoom-label" id="zoomLabel">100%</span>
+        <button type="button" id="zoomInBtn" aria-label="放大示意圖" title="放大">＋</button>
+        <button type="button" class="reset" id="zoomResetBtn" aria-label="重置示意圖位置與縮放" title="回到整圖">重置</button>
+      </div>
+      <div class="north-badge" aria-hidden="true">N ↑</div>
+      <svg class="diagram" id="diagram" viewBox="0 0 640 300" tabindex="0" role="img" aria-label="座標位置示意圖，可拖移、放大與縮小"></svg>
     </div>
     <div class="legend">
       <span><span class="dot a"></span><span id="legendStart">起點 A</span></span>
@@ -735,6 +797,26 @@
     </div>
     <p class="hint" id="resultHint">「距起點」是沿 A→B 直線離起點 A 的距離；「高程 H」下方橘字是該點相對內插值的實際微調量。</p>
 
+    <div class="name-settings">
+      <div class="ns-title">新座標名稱</div>
+      <div class="ns-row">
+        <div class="field">
+          <label for="namePrefix">名稱前綴</label>
+          <input id="namePrefix" class="name-field" type="text" autocomplete="off" value="P" placeholder="例：N- 或 AE509-" maxlength="24">
+        </div>
+        <div class="field">
+          <label for="nameStart">起始編號</label>
+          <input id="nameStart" type="text" inputmode="numeric" autocomplete="off" value="1" placeholder="1">
+        </div>
+        <div class="field">
+          <label for="namePad">編號補零至幾位</label>
+          <input id="namePad" type="text" inputmode="numeric" autocomplete="off" value="0" placeholder="0 不補零">
+        </div>
+        <button class="ghost-btn" id="resetNamesBtn" type="button" disabled>清除逐點改名</button>
+      </div>
+      <p class="ns-note">新座標依沿線順序自動命名，例如前綴填 <b>AE509-</b>、起始編號 <b>1</b>、補零 <b>2</b> 位，就會是 AE509-01、AE509-02…。<b>原始座標用它自己的名稱</b>；清單裡每個點的名稱都可以點一下逐點改，複製整表、座標清單與 CSV 都會帶名稱。</p>
+    </div>
+
     <div class="actions">
       <button class="primary-btn" id="copyTableBtn" type="button">複製整表（貼 Excel）</button>
       <button class="ghost-btn" id="copyListBtn" type="button">複製座標清單（N, E）</button>
@@ -743,7 +825,7 @@
     </div>
 
     <div class="row-head" aria-hidden="true">
-      <span>編號</span><span id="distHead">距起點 (m)</span><span>N 北座標</span><span>E 東座標</span><span>高程 H (m)</span><span>備註</span><span></span>
+      <span>名稱（可點改）</span><span id="distHead">距起點 (m)</span><span>N 北座標</span><span>E 東座標</span><span>高程 H (m)</span><span>備註</span><span></span>
     </div>
     <div id="rows"></div>
   </section>
@@ -761,8 +843,10 @@
     定距可選每段重新起算，或沿整條累計里程連續排點；等分與中間點是每段各自劃分；
     全部原點垂直偏移時，轉折點以相鄰兩段的平均行進方向取垂直方向，偏移距離仍是離原點的實際距離；往上一點／下一點偏移時，每個原點朝它前後相鄰原點的方向各偏移一點（兩側同時時），起點與終點缺的那一側沿線往外延伸。
     同時選多種劃分方式時，各方式算出的點合併成一份清單，位置重疊的點只列一次，備註會標明是哪幾種方式算出來的。
-    編號（P1、P2、…）只依點沿線的順序排列，跟選了哪種劃分方式無關：偏移點依它沿線的位置排進清單，往上一點的排在原點之前、往下一點的排在原點之後，左右偏移排在所屬原點之後，不另外集中列在最後；複製與 CSV 的順序和編號相同。
-    清單可選擇隱藏原始點，隱藏後複製整表、座標清單與 CSV 都不含原始點，編號照顯示的點依序重新排列。
+    清單只依點沿線的順序排列，跟選了哪種劃分方式無關：偏移點依它沿線的位置排進清單，往上一點的排在原點之前、往下一點的排在原點之後，左右偏移排在所屬原點之後，不另外集中列在最後；複製與 CSV 的順序相同。
+    原始座標顯示自訂的原始座標名稱；新座標依設定的名稱前綴與起始編號、照沿線順序自動命名（預設 P1、P2、…），也可以在清單裡逐點改名，複製整表、座標清單與 CSV 都含名稱。
+    清單可選擇隱藏原始點，隱藏後複製整表、座標清單與 CSV 都不含原始點，新座標的名稱不變。
+    位置示意圖可在圖框內拖移移動位置，並以按鈕、滑鼠滾輪或雙指放大、縮小，按「重置」回到整圖。
   </p>
 </main>
 
@@ -794,6 +878,11 @@
     offsetSide: "left",    // left | right | both（垂直偏移，面向行進方向）
     offsetAlong: "both",   // both | prev | next（沿連線往相鄰點，預設兩側同時）
     elevSeed: 20261230,
+    newNamePrefix: "P",    // 新座標名稱前綴
+    newNameStart: 1,       // 新座標起始編號
+    newNamePad: 0,         // 新座標編號補零至幾位（0 = 不補）
+    customNames: {},       // 逐點改名：pointKey -> 名稱
+    diagramView: { x:0, y:0, w:640, h:300 }, // 示意圖可拖移／縮放的視窗
     polyPoints: POLY_EXAMPLE.map(function(p){ return { name:p.name, n:p.n, e:p.e, h:p.h }; }),
     points: [],            // last computed points
     selected: -1
@@ -812,6 +901,9 @@
     return arr;
   }
   var els = {
+    aName:$("aName"), bName:$("bName"),
+    namePrefix:$("namePrefix"), nameStart:$("nameStart"), namePad:$("namePad"),
+    zoomLabel:$("zoomLabel"),
     aN:$("aN"), aE:$("aE"), bN:$("bN"), bE:$("bE"), aH:$("aH"), bH:$("bH"),
     elevAmp:$("elevAmp"), elevNote:$("elevNote"),
     spacing:$("spacing"), segments:$("segments"),
@@ -931,6 +1023,37 @@
     return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
                     .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
   }
+  function cleanName(s){
+    return String(s == null ? "" : s).replace(/[\t\r\n]+/g, " ").trim().slice(0, 40);
+  }
+  function pairNameA(){ return cleanName(els.aName.value) || "A"; }
+  function pairNameB(){ return cleanName(els.bName.value) || "B"; }
+  function csvCell(s){
+    s = String(s == null ? "" : s);
+    return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+  // 逐點改名的鍵：用點的種類與位置，重新計算後同一個點還認得出來
+  function pointKey(p){
+    return [p.kind, p.n.toFixed(4), p.e.toFixed(4), p.offsetGroup || ""].join("|");
+  }
+  // 原始座標用它自己的名稱；新座標依前綴＋起始編號、照沿線順序命名，
+  // 逐點改過的名字優先。隱藏原始點時新座標名稱不變。
+  function assignDisplayNames(points){
+    var seq = isFinite(state.newNameStart) ? state.newNameStart : 1;
+    points.forEach(function(p){
+      if (isOriginalPoint(p)){
+        p.displayName = cleanName(p.originalName) ||
+          (p.kind === "start" ? pairNameA() : p.kind === "end" ? pairNameB() : "原點");
+        p.autoName = p.displayName;
+      } else {
+        var num = String(seq);
+        seq++;
+        while (num.length < state.newNamePad) num = "0" + num;
+        p.autoName = state.newNamePrefix + num;
+        p.displayName = state.customNames[pointKey(p)] || p.autoName;
+      }
+    });
+  }
   var toastTimer = null;
   function toast(msg){
     els.toast.textContent = msg;
@@ -962,10 +1085,10 @@
     var A = { n: parseNum(els.aN.value), e: parseNum(els.aE.value), h: parseNum(els.aH.value) };
     var B = { n: parseNum(els.bN.value), e: parseNum(els.bE.value), h: parseNum(els.bH.value) };
     var missing = [];
-    if (isNaN(A.n)) missing.push("起點 A 的 N");
-    if (isNaN(A.e)) missing.push("起點 A 的 E");
-    if (isNaN(B.n)) missing.push("終點 B 的 N");
-    if (isNaN(B.e)) missing.push("終點 B 的 E");
+    if (isNaN(A.n)) missing.push("起點 " + pairNameA() + " 的 N");
+    if (isNaN(A.e)) missing.push("起點 " + pairNameA() + " 的 E");
+    if (isNaN(B.n)) missing.push("終點 " + pairNameB() + " 的 N");
+    if (isNaN(B.e)) missing.push("終點 " + pairNameB() + " 的 E");
     return { A:A, B:B, missing:missing };
   }
 
@@ -1035,7 +1158,7 @@
     var dN = B.n - A.n, dE = B.e - A.e;
     var dist = Math.hypot(dN, dE);
     if (dist < 1e-9){
-      return { error: "起點 A 與終點 B 是同一個座標，兩點之間沒有距離可以劃分，請檢查輸入。", elev:elev };
+      return { error: "起點 " + pairNameA() + " 與終點 " + pairNameB() + " 是同一個座標，兩點之間沒有距離可以劃分，請檢查輸入。", elev:elev };
     }
 
     var midElev = elevAt(0.5, "mid");
@@ -1074,10 +1197,10 @@
           note = "間距 <b>" + fmt(spacing,3) + " m</b> 比兩點距離 <b>" + fmt(dist,3) + " m</b> 還大，中間放不下定距點，只剩起終點" +
                  (state.includeMid ? "與中間點" : "") + "。";
         } else if (remainder < 1e-6){
-          note = "每 <b>" + fmt(spacing,3) + " m</b> 一點，剛好切成 <b>" + full + " 段</b>，最後一點正好落在終點 B。";
+          note = "每 <b>" + fmt(spacing,3) + " m</b> 一點，剛好切成 <b>" + full + " 段</b>，最後一點正好落在終點 " + escHtml(pairNameB()) + "。";
         } else {
           note = "每 <b>" + fmt(spacing,3) + " m</b> 一點，共 <b>" + full + " 個完整間距</b>，" +
-                 (state.fromEnd ? "靠起點 A 那一段" : "最後一段到終點 B") +
+                 (state.fromEnd ? "靠起點 " + escHtml(pairNameA()) + " 那一段" : "最後一段到終點 " + escHtml(pairNameB())) +
                  "只剩 <b>" + fmt(remainder,3) + " m</b>。";
         }
         els.distanceNote.innerHTML = note;
@@ -1114,9 +1237,9 @@
         push(dist * ratio / 100, Math.abs(ratio - 50) < 1e-9 ? "mid" : "ratio");
         push(dist, "end");
         els.ratioRead.innerHTML =
-          "距起點 A <b>" + fmt(dist * ratio / 100, 3) + " m</b>（" + fmt(ratio, ratio % 1 ? 1 : 0) + "%）" +
+          "距起點 " + escHtml(pairNameA()) + " <b>" + fmt(dist * ratio / 100, 3) + " m</b>（" + fmt(ratio, ratio % 1 ? 1 : 0) + "%）" +
           (Math.abs(ratio - 50) < 1e-9 ? "，就是正中間點" : "") +
-          "，距終點 B " + fmt(dist * (1 - ratio/100), 3) + " m。";
+          "，距終點 " + escHtml(pairNameB()) + " " + fmt(dist * (1 - ratio/100), 3) + " m。";
       }
     }
 
@@ -1152,10 +1275,10 @@
             : "方位角 " + fmt(oAz, 2) + "°";
         var bases = [];
         if (state.offsetBase === "a" || state.offsetBase === "both")
-          bases.push({ key:"a", name:"起點 A", short:"A", n:A.n, e:A.e, hBase:baseH(0), t:0,
+          bases.push({ key:"a", name:"起點 " + pairNameA(), short:pairNameA(), n:A.n, e:A.e, hBase:baseH(0), t:0,
                        travelAz:azAB, prevAz:azAB + 180, nextAz:azAB });
         if (state.offsetBase === "b" || state.offsetBase === "both")
-          bases.push({ key:"b", name:"終點 B", short:"B", n:B.n, e:B.e, hBase:baseH(1), t:1,
+          bases.push({ key:"b", name:"終點 " + pairNameB(), short:pairNameB(), n:B.n, e:B.e, hBase:baseH(1), t:1,
                        travelAz:azAB, prevAz:azAB + 180, nextAz:azAB });
         if (state.offsetBase === "mid")
           bases.push({ key:"mid", name:"中間點", short:"中間點", n:mid.n, e:mid.e, hBase:mid.hBase, t:0.5,
@@ -1188,7 +1311,8 @@
             });
           });
         });
-        var baseNames = bases.map(function(b){ return b.name; }).join("與");
+        var baseNames = bases.map(function(b){ return escHtml(b.name); }).join("與");
+        var abText = escHtml(pairNameA()) + "→" + escHtml(pairNameB());
         if (state.offsetDir === "along"){
           els.offsetNote.innerHTML =
             "從<b>" + baseNames + "</b>" +
@@ -1196,25 +1320,27 @@
              : state.offsetAlong === "prev" ? "往<b>上一點方向</b>偏移" : "往<b>下一點方向</b>偏移") +
             " <b>" + fmt(Math.abs(oDist),3) + " m</b>，共 <b>" + offsetList.length + " 個</b>偏移點。" +
             (state.offsetBase === "mid"
-              ? "中間點的上一點是起點 A、下一點是終點 B。"
-              : "起點 A 沒有上一點，往上一點就是沿 B→A 方向往外延伸；終點 B 沒有下一點，往下一點就是沿 A→B 方向往外延伸。") +
+              ? "中間點的上一點是起點 " + escHtml(pairNameA()) + "、下一點是終點 " + escHtml(pairNameB()) + "。"
+              : "起點 " + escHtml(pairNameA()) + " 沒有上一點，往上一點就是沿 " + escHtml(pairNameB()) + "→" + escHtml(pairNameA()) +
+                " 方向往外延伸；終點 " + escHtml(pairNameB()) + " 沒有下一點，往下一點就是沿 " + abText + " 方向往外延伸。") +
             "偏移距離以絕對值計算。" + elevAdjText;
         } else if (state.offsetDir === "perp" && state.offsetSide === "both"){
           els.offsetNote.innerHTML =
             "從<b>" + baseNames + "</b>往<b>左右兩側同時</b>偏移 <b>" + fmt(Math.abs(oDist),3) + " m</b>，共 <b>" +
             offsetList.length + " 個</b>偏移點。左側方位角 <b>" + fmt(((azAB - 90) % 360 + 360) % 360,2) +
             "°</b>、右側方位角 <b>" + fmt(((azAB + 90) % 360 + 360) % 360,2) +
-            "°</b>（左／右以面向 A→B 為準，A→B 方位角 " + fmt(azAB,2) + "°）。" + elevAdjText;
+            "°</b>（左／右以面向 " + abText + " 為準，" + abText + " 方位角 " + fmt(azAB,2) + "°）。" + elevAdjText;
         } else {
           els.offsetNote.innerHTML =
             "從<b>" + baseNames + "</b>往<b>" + dirText + "</b>偏移 <b>" + fmt(Math.abs(oDist),3) + " m</b>" +
             (oDist < 0 ? "（距離填負數，實際往反方向）" : "") +
             "，偏移方位角 <b>" + fmt(oAz,2) + "°</b>，座標變化 ΔN <b>" + signed(oDN,3) + " m</b>、ΔE <b>" + signed(oDE,3) + " m</b>。" +
             (state.offsetDir === "perp"
-              ? "左／右以面向 A→B 為準（A→B 方位角 " + fmt(azAB,2) + "°）。"
+              ? "左／右以面向 " + abText + " 為準（" + abText + " 方位角 " + fmt(azAB,2) + "°）。"
               : "") + elevAdjText;
         }
-        els.offsetAzRef.textContent = "目前 A→B 方位角 " + fmt(azAB,2) + "°，B→A " + fmt((azAB+180)%360,2) + "°";
+        els.offsetAzRef.textContent = "目前 " + pairNameA() + "→" + pairNameB() + " 方位角 " + fmt(azAB,2) +
+          "°，" + pairNameB() + "→" + pairNameA() + " " + fmt((azAB+180)%360,2) + "°";
       }
     }
 
@@ -1271,7 +1397,12 @@
         n: A.n + dN * t,
         e: A.e + dE * t,
         h: el.h, hBase: el.base, hTweak: el.tweak,
-        hProvided: (p.kind === "start" && hasAH) || (p.kind === "end" && hasBH)
+        hProvided: (p.kind === "start" && hasAH) || (p.kind === "end" && hasBH),
+        originalName: p.kind === "start" ? pairNameA() : p.kind === "end" ? pairNameB() : "",
+        originalKey: p.kind === "start" ? "a" : p.kind === "end" ? "b" : "",
+        label: p.kind === "start" ? "起點 " + pairNameA()
+             : p.kind === "end" ? "終點 " + pairNameB() : "",
+        shortLabel: p.kind === "start" ? pairNameA() : p.kind === "end" ? pairNameB() : ""
       };
     });
     offsetList.forEach(function(p){ points.push(p); });
@@ -1368,6 +1499,8 @@
                 : (ci === controls.length - 1 ? "終點 " + c.name : "原點 " + c.name);
       var seg = ci < segments.length ? segments[ci] : segments[segments.length - 1];
       var p = makePoint(seg, ci < segments.length ? 0 : 1, kind, label, c.name);
+      p.originalName = c.name;
+      p.originalIndex = ci;
       p.hProvided = !isNaN(c.h);
       if (!isNaN(c.h)){ p.h = c.h; p.hBase = c.h; p.hTweak = 0; }
       return p;
@@ -1675,8 +1808,8 @@
       if (p.kind === "start" || p.kind === "end" || p.kind === "vertex") return p.label;
       return p.label + suffix;
     }
-    if (p.kind === "start") return "起點 A";
-    if (p.kind === "end") return "終點 B";
+    if (p.kind === "start") return "起點 " + (p.originalName || pairNameA());
+    if (p.kind === "end") return "終點 " + (p.originalName || pairNameB());
     if (p.kind === "mid") return "中間點" + suffix;
     if (p.kind === "ratio") return fmt(p.t*100, p.t*100 % 1 ? 1 : 0) + "% 處" + suffix;
     if (p.kind === "point" && sources.length) return sources.join("＋") + "點";
@@ -1716,7 +1849,7 @@
     if (!ev.hasH){
       els.elevNote.innerHTML = state.inputMode === "poly"
         ? "尚未填高程：在每個原點填入<b>原座標高程 H</b>，新座標就會自動帶高程。每段照該段兩端原高程內插，只填部分原點也可以。"
-        : "尚未填高程：在起點 A / 終點 B 填入<b>原座標高程 H</b>，新座標就會自動帶高程。兩端都填照直線內插，只填一端以該高程為基準微調。";
+        : "尚未填高程：在起點 " + escHtml(pairNameA()) + " / 終點 " + escHtml(pairNameB()) + " 填入<b>原座標高程 H</b>，新座標就會自動帶高程。兩端都填照直線內插，只填一端以該高程為基準微調。";
       return;
     }
     if (!ev.ampValid){
@@ -1762,10 +1895,31 @@
     return list;
   }
 
+  // 兩點模式：把自訂的原始座標名稱同步到標題、偏移選項與圖例
+  function syncPairNameUI(){
+    if (state.inputMode === "poly") return;
+    var na = pairNameA(), nb = pairNameB();
+    $("aTitle").textContent = "起點 " + na;
+    $("bTitle").textContent = "終點 " + nb;
+    document.querySelector('[data-offset-base="a"]').textContent = "起點 " + na;
+    document.querySelector('[data-offset-base="b"]').textContent = "終點 " + nb;
+    document.querySelector('[data-offset-base="both"]').textContent = na + "、" + nb + " 兩端都偏移";
+    $("legendStart").textContent = "起點 " + na;
+    $("legendEnd").textContent = "終點 " + nb;
+    $("perpTitle").textContent = "垂直 " + na + "→" + nb + " 左右偏移";
+    $("perpSub").textContent = "面向 " + na + "→" + nb + " 分左側／右側，可兩側同時";
+    $("offsetSideLabel").textContent = "往哪一側（面向 " + na + "→" + nb + " 的方向）";
+    $("offsetAzAB").textContent = "用 " + na + "→" + nb + " 的方位角";
+    $("offsetAzBA").textContent = "用 " + nb + "→" + na + " 的方位角";
+  }
+
   function render(){
+    syncPairNameUI();
     var r = state.inputMode === "poly" ? computePoly() : compute();
     updateElevNote(r);
     state.points = r.points || [];
+    assignDisplayNames(state.points);
+    $("resetNamesBtn").disabled = !Object.keys(state.customNames).length;
     state.result = r;
 
     if (r.error && !r.dist){
@@ -1804,12 +1958,12 @@
       els.statDistLabel.textContent = "兩點距離";
       els.statDist.innerHTML = fmt(r.dist,3) + ' <small>m</small>';
       els.statDistSub.textContent = "";
-      els.statAzLabel.textContent = "方位角 A→B";
+      els.statAzLabel.textContent = "方位角 " + pairNameA() + "→" + pairNameB();
       els.statAz.innerHTML = fmt(az,2) + '<small>°</small>';
       els.statAzDms.textContent = toDms(az);
-      els.statDNLabel.textContent = "ΔN（B − A）";
+      els.statDNLabel.textContent = "ΔN（" + pairNameB() + " − " + pairNameA() + "）";
       els.statDN.innerHTML = signed(r.dN,3) + ' <small>m</small>';
-      els.statDELabel.textContent = "ΔE（B − A）";
+      els.statDELabel.textContent = "ΔE（" + pairNameB() + " − " + pairNameA() + "）";
       els.statDE.innerHTML = signed(r.dE,3) + ' <small>m</small>';
       els.segmentSummary.hidden = true;
       els.segmentSummary.innerHTML = "";
@@ -1840,19 +1994,20 @@
     els.distHead.textContent = (hasMode("offset") && modeNames.length === 1) ? "距離 (m)"
       : (r.poly ? "累計里程 (m)" : "距起點 (m)");
     els.resultHint.textContent = (hasMode("offset") && modeNames.length === 1)
-      ? "編號依點沿線的順序排列，紫色列是偏移出的新座標、排在所屬原點的前後相應位置，「距離」是它離原座標的偏移距離；偏移點不是原始座標，高程以原座標高程為基準微調。"
+      ? "清單依點沿線的順序排列，紫色列是偏移出的新座標、排在所屬原點的前後相應位置，「距離」是它離原座標的偏移距離；偏移點不是原始座標，高程以原座標高程為基準微調。"
       : hasMode("offset")
-        ? "編號依點沿線的順序排列（" + (r.poly ? "累計里程" : "距起點") +
+        ? "清單依點沿線的順序排列（" + (r.poly ? "累計里程" : "距起點") +
           "），紫色列是偏移點、依沿線位置排進清單，距離欄寫「偏移 X m」；備註標明每個點是哪種劃分方式算出來的，重疊的點只列一次。"
         : modeNames.length > 1
-          ? "編號只依點沿線的順序排列，跟選了哪種劃分方式無關；「" + (r.poly ? "累計里程" : "距起點") +
+          ? "清單只依點沿線的順序排列，跟選了哪種劃分方式無關；「" + (r.poly ? "累計里程" : "距起點") +
             "」是沿線走到該點的距離；備註標明每個點是哪種劃分方式算出來的，重疊的點只列一次。「高程 H」下方橘字是該點相對內插值的實際微調量。"
           : (r.poly
-            ? "編號只依點沿線的順序排列；「累計里程」是從第一個原點沿整條線走到該點的距離，備註標明它在哪一段；「高程 H」下方橘字是該點相對內插值的實際微調量。"
-            : "編號只依點沿線的順序排列；「距起點」是沿 A→B 直線離起點 A 的距離；「高程 H」下方橘字是該點相對內插值的實際微調量。");
+            ? "清單只依點沿線的順序排列；「累計里程」是從第一個原點沿整條線走到該點的距離，備註標明它在哪一段；「高程 H」下方橘字是該點相對內插值的實際微調量。"
+            : "清單只依點沿線的順序排列；「距起點」是沿 " + pairNameA() + "→" + pairNameB() +
+              " 直線離起點 " + pairNameA() + " 的距離；「高程 H」下方橘字是該點相對內插值的實際微調量。");
     if (state.hideOriginals){
       els.resultHint.textContent += hiddenCount > 0
-        ? "原始點已隱藏，複製整表、座標清單與 CSV 都不含原始點，編號照顯示的點依序排列。"
+        ? "原始點已隱藏，複製整表、座標清單與 CSV 都不含原始點，新座標的名稱不變。"
         : "已開啟隱藏原始點，目前清單裡本來就沒有原始點。";
     }
 
@@ -1884,8 +2039,13 @@
           '<div class="row' + (p.kind === "mid" || p.kind === "ratio" ? " is-mid" : "") +
             (p.kind === "vertex" ? " is-vertex" : "") +
             (p.kind === "offset" ? " is-offset" : "") +
+            (isOriginalPoint(p) ? " is-original" : "") +
             (i === state.selected ? " selected" : "") + '" data-row="' + i + '">' +
-            '<span class="idx"><span class="dot" style="background:' + dotColor(p) + '"></span>P' + p.displayIdx + '</span>' +
+            '<span class="idx"><span class="dot" style="background:' + dotColor(p) + '"></span>' +
+              '<input class="name-input" type="text" autocomplete="off" maxlength="40" data-name-row="' + i +
+              '" value="' + escHtml(p.displayName) + '" aria-label="' +
+              (isOriginalPoint(p) ? "原始座標名稱" : "新座標名稱") + '（點一下可改）" title="點一下可改' +
+              (isOriginalPoint(p) ? "原始座標" : "這個新座標") + '名稱"></span>' +
             '<span class="dist">' + (p.distLabel || (fmt(p.s,3) + ' m')) + '</span>' +
             '<span class="coords-cell">' +
               '<span class="coord"><span class="axis">N</span>' + fmt(p.n, state.decimals) + '</span>' +
@@ -1893,7 +2053,7 @@
               hCell +
             '</span>' +
             '<span class="tag-cell">' + (label ? '<span class="' + kindClass(p) + '">' + label + '</span>' : '') + '</span>' +
-            '<button type="button" class="row-copy" data-copy="' + i + '" aria-label="複製 P' + p.displayIdx + ' 座標" title="複製這個點">⧉</button>' +
+            '<button type="button" class="row-copy" data-copy="' + i + '" aria-label="複製 ' + escHtml(p.displayName) + ' 座標" title="複製這個點">⧉</button>' +
           '</div>';
       });
       els.rows.innerHTML = html;
@@ -1905,16 +2065,12 @@
   function drawDiagram(r){
     var W = 640, H = 300, pad = 46;
     var svg = "";
-    // north arrow
-    svg += '<g font-family="IBM Plex Mono,monospace" font-size="15" font-weight="600">' +
-      '<line x1="' + (W-34) + '" y1="52" x2="' + (W-34) + '" y2="22" stroke="var(--muted)" stroke-width="2"/>' +
-      '<path d="M ' + (W-41) + ' 30 L ' + (W-34) + ' 16 L ' + (W-27) + ' 30 Z" fill="var(--muted)"/>' +
-      '<text x="' + (W-34) + '" y="70" text-anchor="middle" fill="var(--muted)">N</text></g>';
 
     if (!r || !r.dist){
       svg += '<text x="' + (W/2) + '" y="' + (H/2) + '" text-anchor="middle" fill="var(--muted)" font-size="16">' +
         (state.inputMode === "poly" ? "填入一串原點座標後顯示整條線" : "填入兩端座標後顯示位置圖") + '</text>';
       els.diagram.innerHTML = svg;
+      applyDiagramView();
       return;
     }
 
@@ -1996,14 +2152,14 @@
     // points (draw small ones first, special ones on top)
     var pts = (r.points && r.points.length) ? r.points : (r.poly
       ? r.poly.controls.map(function(c, ci){
-          return { idx:ci + 1, shortLabel:c.name,
+          return { idx:ci + 1, shortLabel:c.name, displayName:c.name, originalName:c.name,
                    kind:ci === 0 ? "start" : (ci === r.poly.controls.length - 1 ? "end" : "vertex"),
                    n:c.n, e:c.e, h:(isNaN(c.h) ? null : c.h) };
         })
       : [
-          { idx:1, kind:"start", n:A.n, e:A.e, h:(isNaN(A.h) ? null : A.h) },
-          { idx:2, kind:"mid", n:r.mid.n, e:r.mid.e, h:r.mid.h },
-          { idx:3, kind:"end", n:B.n, e:B.e, h:(isNaN(B.h) ? null : B.h) }
+          { idx:1, kind:"start", displayName:pairNameA(), originalName:pairNameA(), shortLabel:pairNameA(), n:A.n, e:A.e, h:(isNaN(A.h) ? null : A.h) },
+          { idx:2, kind:"mid", displayName:state.newNamePrefix + state.newNameStart, n:r.mid.n, e:r.mid.e, h:r.mid.h },
+          { idx:3, kind:"end", displayName:pairNameB(), originalName:pairNameB(), shortLabel:pairNameB(), n:B.n, e:B.e, h:(isNaN(B.h) ? null : B.h) }
         ]);
     var order = pts.map(function(p,i){ return i; }).sort(function(i,j){
       var rank = function(p){ return p.kind === "point" ? 0 : 1; };
@@ -2027,33 +2183,78 @@
                  : "var(--teal)";
       svg += '<circle data-pt="' + i + '" cx="' + X(p.e) + '" cy="' + Y(p.n) + '" r="' + rad + '"' +
              ' fill="' + fill + '" stroke="' + stroke + '" stroke-width="3" style="cursor:pointer">' +
-             '<title>' + (p.displayIdx ? 'P' + p.displayIdx
-               : (isOriginalPoint(p) ? '原始點（已隱藏）' : 'P' + p.idx)) +
+             '<title>' + escHtml(p.displayName || "") +
+             (isOriginalPoint(p) && !p.displayIdx && state.hideOriginals ? '（原始點，已隱藏）' : '') +
+             (kindLabel(p) ? '（' + escHtml(kindLabel(p)) + '）' : '') +
              '　N ' + fmt(p.n, state.decimals) + '，E ' + fmt(p.e, state.decimals) +
              (p.h != null ? '，H ' + fmt(p.h, state.decimals) : '') + '</title></circle>';
       if (i === state.selected){
         svg += '<circle cx="' + X(p.e) + '" cy="' + Y(p.n) + '" r="' + (rad + 7) + '" fill="none" stroke="var(--orange)" stroke-width="2.5" stroke-dasharray="5 4"/>';
       }
-      if (special){
-        var label = p.kind === "start" ? (p.shortLabel || "A") + " 起點"
-                  : p.kind === "end" ? (p.shortLabel || "B") + " 終點"
-                  : p.kind === "vertex" ? (p.shortLabel || "")
-                  : p.kind === "offset" ? (p.shortLabel || "偏移點")
-                  : p.kind === "mid" ? (p.shortLabel || "中間點")
-                  : (p.shortLabel || fmt(p.t*100,0) + "%");
-        var lx = X(p.e), ly = Y(p.n) - rad - 9;
+      if (special || pts.length <= 60){
+        var label = p.kind === "start" ? (p.displayName || p.shortLabel || "A") + " 起點"
+                  : p.kind === "end" ? (p.displayName || p.shortLabel || "B") + " 終點"
+                  : (p.displayName || p.shortLabel || "");
+        var lx = X(p.e);
+        var ly = special ? Y(p.n) - rad - 9 : Y(p.n) + rad + 16;
         if (ly < 20) ly = Y(p.n) + rad + 20;
+        if (ly > H - 8) ly = Y(p.n) - rad - 9;
         lx = Math.min(Math.max(lx, 44), W - 44);
-        svg += '<text x="' + lx + '" y="' + ly + '" text-anchor="middle" font-size="15" font-weight="800" fill="var(--ink)">' + escHtml(label) + '</text>';
+        svg += '<text x="' + lx + '" y="' + ly + '" text-anchor="middle" font-size="' +
+               (special ? 15 : 12) + '" font-weight="' + (special ? 800 : 700) +
+               '" fill="' + (special ? "var(--ink)" : "var(--muted)") + '">' + escHtml(label) + '</text>';
       }
     });
 
     els.diagram.innerHTML = svg;
+    applyDiagramView();
     els.diagramCap.textContent = r.poly
       ? "共 " + r.poly.controls.length + " 個原點、" + r.poly.segments.length +
         " 段，整條總長 " + fmt(r.poly.total, 3) + " m，圖上共 " + pts.length + " 個點。"
-      : "A → B 方位角 " + fmt(azimuthDeg(r.dN, r.dE), 2) + "°，總距離 " + fmt(r.dist, 3) + " m" +
+      : pairNameA() + " → " + pairNameB() + " 方位角 " + fmt(azimuthDeg(r.dN, r.dE), 2) + "°，總距離 " + fmt(r.dist, 3) + " m" +
         (pts.length > 3 ? "，圖上共 " + pts.length + " 個點。" : "。");
+  }
+
+  /* ---------- diagram pan & zoom（拖移、放大、縮小） ---------- */
+  function applyDiagramView(){
+    var v = state.diagramView;
+    v.w = Math.min(1280, Math.max(80, v.w));
+    v.h = v.w * 300 / 640;
+    var cx = Math.min(800, Math.max(-160, v.x + v.w / 2));
+    var cy = Math.min(375, Math.max(-75, v.y + v.h / 2));
+    v.x = cx - v.w / 2;
+    v.y = cy - v.h / 2;
+    els.diagram.setAttribute("viewBox", v.x + " " + v.y + " " + v.w + " " + v.h);
+    els.zoomLabel.textContent = Math.round(640 / v.w * 100) + "%";
+  }
+  function resetDiagramView(){
+    state.diagramView = { x:0, y:0, w:640, h:300 };
+    applyDiagramView();
+  }
+  function zoomDiagramAt(clientX, clientY, factor){
+    var rect = els.diagram.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    var v = state.diagramView;
+    var px = v.x + (clientX - rect.left) / rect.width * v.w;
+    var py = v.y + (clientY - rect.top) / rect.height * v.h;
+    var newW = Math.min(1280, Math.max(80, v.w * factor));
+    var ratio = newW / v.w;
+    v.x = px - (px - v.x) * ratio;
+    v.y = py - (py - v.y) * ratio;
+    v.w = newW;
+    applyDiagramView();
+  }
+  function zoomDiagramCenter(factor){
+    var rect = els.diagram.getBoundingClientRect();
+    zoomDiagramAt(rect.left + rect.width / 2, rect.top + rect.height / 2, factor);
+  }
+  function panDiagram(dxPx, dyPx){
+    var rect = els.diagram.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    var v = state.diagramView;
+    v.x -= dxPx / rect.width * v.w;
+    v.y -= dyPx / rect.height * v.h;
+    applyDiagramView();
   }
 
   /* ---------- copy / download ---------- */
@@ -2076,9 +2277,9 @@
     var list = visiblePoints();
     if (!list.length){ toast(state.hideOriginals ? "原始點已隱藏，目前沒有可複製的點" : "目前沒有可複製的點"); return; }
     var withH = hasAnyH(list);
-    var lines = ["編號\t" + els.distHead.textContent.replace(" (m)", "(m)") + "\tN\tE" + (withH ? "\t高程H(m)\t微調(m)" : "") + "\t備註"];
+    var lines = ["名稱\t" + els.distHead.textContent.replace(" (m)", "(m)") + "\tN\tE" + (withH ? "\t高程H(m)\t微調(m)" : "") + "\t備註"];
     list.forEach(function(p){
-      lines.push("P" + p.displayIdx + "\t" + fmt(p.s,3) + "\t" + fmt(p.n,state.decimals) +
+      lines.push(p.displayName + "\t" + fmt(p.s,3) + "\t" + fmt(p.n,state.decimals) +
                  "\t" + fmt(p.e,state.decimals) +
                  (withH ? "\t" + fmt(p.h,state.decimals) + "\t" + (p.hTweak < 0 ? "-" : "+") + fmt(Math.abs(p.hTweak),3) : "") +
                  "\t" + kindLabel(p));
@@ -2090,7 +2291,7 @@
     if (!list.length){ toast(state.hideOriginals ? "原始點已隱藏，目前沒有可複製的點" : "目前沒有可複製的點"); return; }
     var lines = list.map(function(p){
       var label = kindLabel(p);
-      return "P" + p.displayIdx + (label ? "（" + label + "）" : "") + "　N " +
+      return p.displayName + (label ? "（" + label + "）" : "") + "　N " +
              fmt(p.n,state.decimals) + "，E " + fmt(p.e,state.decimals) +
              (p.h != null ? "，H " + fmt(p.h,state.decimals) : "");
     });
@@ -2100,12 +2301,12 @@
     var list = visiblePoints();
     if (!list.length){ toast(state.hideOriginals ? "原始點已隱藏，目前沒有可下載的點" : "目前沒有可下載的點"); return; }
     var withH = hasAnyH(list);
-    var lines = ["編號," + els.distHead.textContent.replace(" (m)", "(m)") + ",N,E" + (withH ? ",高程H(m),微調(m)" : "") + ",備註"];
+    var lines = ["名稱," + els.distHead.textContent.replace(" (m)", "(m)") + ",N,E" + (withH ? ",高程H(m),微調(m)" : "") + ",備註"];
     list.forEach(function(p){
-      lines.push("P" + p.displayIdx + "," + fmt(p.s,3) + "," + fmt(p.n,state.decimals) +
+      lines.push(csvCell(p.displayName) + "," + fmt(p.s,3) + "," + fmt(p.n,state.decimals) +
                  "," + fmt(p.e,state.decimals) +
                  (withH ? "," + fmt(p.h,state.decimals) + "," + (p.hTweak < 0 ? "-" : "+") + fmt(Math.abs(p.hTweak),3) : "") +
-                 "," + kindLabel(p));
+                 "," + csvCell(kindLabel(p)));
     });
     var blob = new Blob(["\ufeff" + lines.join("\r\n")], { type:"text/csv;charset=utf-8" });
     var url = URL.createObjectURL(blob);
@@ -2119,19 +2320,139 @@
     toast("已下載 CSV");
   });
   els.rows.addEventListener("click", function(ev){
+    if (ev.target.closest(".name-input")) return; // 改名時不要觸發選取重繪
     var btn = ev.target.closest("[data-copy]");
     if (btn){
       var p = state.points[Number(btn.getAttribute("data-copy"))];
-      if (p) copyText(pointLine(p), "已複製 P" + (p.displayIdx || p.idx) + "：" + pointLine(p));
+      if (p) copyText(pointLine(p), "已複製 " + p.displayName + "：" + pointLine(p));
       return;
     }
     var row = ev.target.closest("[data-row]");
     if (row) selectPoint(Number(row.getAttribute("data-row")), false);
   });
+  // 清單裡逐點改名：原始座標改的是原始名稱，新座標記成逐點改名
+  els.rows.addEventListener("input", function(ev){
+    var input = ev.target.closest(".name-input");
+    if (!input) return;
+    var p = state.points[Number(input.getAttribute("data-name-row"))];
+    if (!p) return;
+    var val = cleanName(input.value);
+    if (!val) return;
+    p.displayName = val;
+    if (isOriginalPoint(p)){
+      p.originalName = val;
+      if (state.inputMode === "poly"){
+        if (state.polyPoints[p.originalIndex]) state.polyPoints[p.originalIndex].name = val;
+      } else if (p.originalKey === "a") els.aName.value = val;
+      else if (p.originalKey === "b") els.bName.value = val;
+    } else {
+      state.customNames[pointKey(p)] = val;
+    }
+  });
+  els.rows.addEventListener("change", function(ev){
+    var input = ev.target.closest(".name-input");
+    if (!input) return;
+    var p = state.points[Number(input.getAttribute("data-name-row"))];
+    if (!p) return;
+    var val = cleanName(input.value);
+    if (isOriginalPoint(p)){
+      if (!val){
+        if (state.inputMode === "poly"){
+          if (state.polyPoints[p.originalIndex]) state.polyPoints[p.originalIndex].name = "";
+        } else if (p.originalKey === "a") els.aName.value = "";
+        else if (p.originalKey === "b") els.bName.value = "";
+      }
+      if (state.inputMode === "poly") renderPolyList();
+    } else if (!val || val === p.autoName){
+      delete state.customNames[pointKey(p)]; // 清空或改回自動名稱 = 取消逐點改名
+    }
+    state.selected = -1;
+    render();
+    toast(val ? "已改名為 " + val : "已恢復自動名稱");
+  });
+  els.rows.addEventListener("keydown", function(ev){
+    if (ev.key === "Enter" && ev.target.closest(".name-input")){
+      ev.preventDefault();
+      ev.target.blur();
+    }
+  });
+  var suppressDiagramClick = false;
   els.diagram.addEventListener("click", function(ev){
+    if (suppressDiagramClick){ suppressDiagramClick = false; return; }
     var c = ev.target.closest("[data-pt]");
     if (c) selectPoint(Number(c.getAttribute("data-pt")), true);
   });
+
+  /* 示意圖拖移與縮放：拖著移動、滾輪／雙指／按鈕放大縮小 */
+  (function(){
+    var pointers = new Map();
+    var downX = 0, downY = 0, moved = false, pinch = null;
+    els.diagram.addEventListener("pointerdown", function(ev){
+      pointers.set(ev.pointerId, { x:ev.clientX, y:ev.clientY });
+      if (pointers.size === 1){ downX = ev.clientX; downY = ev.clientY; moved = false; }
+      if (pointers.size === 2) pinch = null;
+      try { els.diagram.setPointerCapture(ev.pointerId); } catch(e){}
+      els.diagram.classList.add("dragging");
+    });
+    els.diagram.addEventListener("pointermove", function(ev){
+      if (!pointers.has(ev.pointerId)) return;
+      var prev = pointers.get(ev.pointerId);
+      pointers.set(ev.pointerId, { x:ev.clientX, y:ev.clientY });
+      if (pointers.size === 1){
+        var dx = ev.clientX - prev.x, dy = ev.clientY - prev.y;
+        if (Math.hypot(ev.clientX - downX, ev.clientY - downY) > 4) moved = true;
+        if (dx || dy) panDiagram(dx, dy);
+      } else if (pointers.size === 2){
+        moved = true;
+        var pts = Array.from(pointers.values());
+        var dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        var midX = (pts[0].x + pts[1].x) / 2, midY = (pts[0].y + pts[1].y) / 2;
+        if (pinch && pinch.dist > 0 && dist > 0){
+          panDiagram(midX - pinch.midX, midY - pinch.midY);
+          zoomDiagramAt(midX, midY, pinch.dist / dist);
+        }
+        pinch = { dist:dist, midX:midX, midY:midY };
+      }
+    });
+    function endPointer(ev){
+      if (!pointers.has(ev.pointerId)) return;
+      pointers.delete(ev.pointerId);
+      if (pointers.size < 2) pinch = null;
+      if (!pointers.size){
+        els.diagram.classList.remove("dragging");
+        if (moved){
+          suppressDiagramClick = true;
+          setTimeout(function(){ suppressDiagramClick = false; }, 400);
+        }
+        moved = false;
+      }
+    }
+    els.diagram.addEventListener("pointerup", endPointer);
+    els.diagram.addEventListener("pointercancel", endPointer);
+    els.diagram.addEventListener("wheel", function(ev){
+      ev.preventDefault();
+      zoomDiagramAt(ev.clientX, ev.clientY, Math.exp(ev.deltaY * 0.0015));
+    }, { passive:false });
+    els.diagram.addEventListener("dblclick", function(ev){
+      ev.preventDefault();
+      zoomDiagramAt(ev.clientX, ev.clientY, ev.shiftKey ? 1.6 : 0.625);
+    });
+    els.diagram.addEventListener("keydown", function(ev){
+      if (ev.key === "+" || ev.key === "="){ ev.preventDefault(); zoomDiagramCenter(0.75); }
+      else if (ev.key === "-" || ev.key === "_"){ ev.preventDefault(); zoomDiagramCenter(1.3333); }
+      else if (ev.key === "0"){ ev.preventDefault(); resetDiagramView(); }
+      else if (ev.key === "ArrowLeft"){ ev.preventDefault(); panDiagram(48, 0); }
+      else if (ev.key === "ArrowRight"){ ev.preventDefault(); panDiagram(-48, 0); }
+      else if (ev.key === "ArrowUp"){ ev.preventDefault(); panDiagram(0, 48); }
+      else if (ev.key === "ArrowDown"){ ev.preventDefault(); panDiagram(0, -48); }
+    });
+    $("zoomInBtn").addEventListener("click", function(){ zoomDiagramCenter(0.75); });
+    $("zoomOutBtn").addEventListener("click", function(){ zoomDiagramCenter(1.3333); });
+    $("zoomResetBtn").addEventListener("click", function(){
+      resetDiagramView();
+      toast("示意圖已回到整圖");
+    });
+  })();
   function selectPoint(i, scroll){
     state.selected = (state.selected === i) ? -1 : i;
     render();
@@ -2142,27 +2463,36 @@
   }
 
   /* ---------- input wiring ---------- */
-  // paste "N, E" (or space / tab / semicolon separated) into an N field -> split
-  function attachPairSplit(nEl, eEl, hEl){
+  // paste "名稱, N, E, H" (or space / tab / semicolon separated) into an N field -> split
+  function attachPairSplit(nEl, eEl, hEl, nameEl){
     function trySplit(){
       var raw = nEl.value;
       var parts = raw.split(/[,;\t ]+/).filter(function(x){ return x !== ""; });
+      var name = "";
+      if (parts.length >= 3 && isNaN(parseNum(parts[0])) &&
+          !isNaN(parseNum(parts[1])) && !isNaN(parseNum(parts[2]))){
+        name = parts.shift();
+      } else if (parts.length >= 4 && /^-?\d+$/.test(parts[0]) &&
+                 Math.abs(parseNum(parts[1])) > 10000){
+        name = parts.shift(); // leading point number, e.g. Excel export
+      }
       if (parts.length >= 2 && !isNaN(parseNum(parts[0])) && !isNaN(parseNum(parts[1]))){
+        if (name) nameEl.value = cleanName(name);
         nEl.value = parts[0];
         eEl.value = parts[1];
         if (parts.length >= 3 && !isNaN(parseNum(parts[2]))){
           hEl.value = parts[2];
-          toast("已自動拆成 N、E 與高程 H");
+          toast("已自動拆成" + (name ? "名稱、" : "") + "N、E 與高程 H");
         } else {
-          toast("已自動拆成 N 與 E");
+          toast("已自動拆成" + (name ? "名稱、" : "") + "N 與 E");
         }
       }
     }
     nEl.addEventListener("paste", function(){ setTimeout(function(){ trySplit(); render(); }, 0); });
     nEl.addEventListener("change", trySplit);
   }
-  attachPairSplit(els.aN, els.aE, els.aH);
-  attachPairSplit(els.bN, els.bE, els.bH);
+  attachPairSplit(els.aN, els.aE, els.aH, els.aName);
+  attachPairSplit(els.bN, els.bE, els.bH, els.bName);
 
   [els.aN, els.aE, els.bN, els.bE, els.aH, els.bH, els.elevAmp, els.spacing, els.segments, els.offsetDist, els.offsetAz].forEach(function(el){
     el.addEventListener("input", function(){ state.selected = -1; syncChips(); render(); });
@@ -2176,9 +2506,35 @@
     els.ratio.value = els.ratioRange.value;
     state.selected = -1; syncChips(); render();
   });
+  [els.aName, els.bName].forEach(function(el){
+    el.addEventListener("input", function(){ state.selected = -1; render(); });
+  });
+  /* 新座標名稱設定：前綴、起始編號、補零位數 */
+  els.namePrefix.addEventListener("input", function(){
+    state.newNamePrefix = els.namePrefix.value.replace(/[\t\r\n]+/g, " ").slice(0, 24);
+    state.selected = -1; render();
+  });
+  els.nameStart.addEventListener("input", function(){
+    var v = parseNum(els.nameStart.value);
+    state.newNameStart = isNaN(v) ? 1 : Math.min(99999, Math.max(0, Math.floor(v)));
+    state.selected = -1; render();
+  });
+  els.namePad.addEventListener("input", function(){
+    var v = parseNum(els.namePad.value);
+    state.newNamePad = isNaN(v) ? 0 : Math.min(6, Math.max(0, Math.floor(v)));
+    state.selected = -1; render();
+  });
+  $("resetNamesBtn").addEventListener("click", function(){
+    if (!Object.keys(state.customNames).length){ toast("目前沒有逐點改名"); return; }
+    state.customNames = {};
+    state.selected = -1;
+    render();
+    toast("已清除逐點改名，恢復自動名稱");
+  });
 
   $("swapBtn").addEventListener("click", function(){
     var t;
+    t = els.aName.value; els.aName.value = els.bName.value; els.bName.value = t;
     t = els.aN.value; els.aN.value = els.bN.value; els.bN.value = t;
     t = els.aE.value; els.aE.value = els.bE.value; els.bE.value = t;
     t = els.aH.value; els.aH.value = els.bH.value; els.bH.value = t;
@@ -2194,6 +2550,7 @@
     toast("已交換起點與終點");
   });
   $("exampleBtn").addEventListener("click", function(){
+    els.aName.value = "A"; els.bName.value = "B";
     els.aN.value = "2601200.000"; els.aE.value = "185600.000";
     els.bN.value = "2601260.000"; els.bE.value = "185680.000";
     els.aH.value = "102.450"; els.bH.value = "102.780";
@@ -2201,6 +2558,7 @@
     render();
   });
   $("clearBtn").addEventListener("click", function(){
+    els.aName.value = els.bName.value = "";
     els.aN.value = els.aE.value = els.bN.value = els.bE.value = "";
     els.aH.value = els.bH.value = "";
     state.selected = -1;
@@ -2214,6 +2572,9 @@
       var name = polyName(i);
       return '<div class="poly-row" data-poly-row="' + i + '">' +
         '<span class="poly-name" title="原點 ' + escHtml(name) + '">' + escHtml(name) + '</span>' +
+        '<div class="field f-name"><label>原始座標名稱</label>' +
+          '<input class="name-field" type="text" autocomplete="off" maxlength="40" data-field="name" value="' + escHtml(p.name) +
+          '" placeholder="' + escHtml(pointName(i)) + '（可自訂）" aria-label="原點 ' + escHtml(name) + ' 的原始座標名稱"></div>' +
         '<div class="field f-n"><label><span class="axis">N</span>　北座標</label>' +
           '<input type="text" inputmode="decimal" autocomplete="off" data-field="n" value="' + escHtml(p.n) +
           '" placeholder="N" aria-label="原點 ' + escHtml(name) + ' 的 N 北座標"></div>' +
@@ -2258,7 +2619,19 @@
       }
     }
     state.polyPoints[i][field] = input.value;
+    if (field === "name"){
+      var badge = row.querySelector(".poly-name");
+      if (badge) badge.textContent = polyName(i);
+    }
     state.selected = -1;
+    render();
+  });
+  els.polyList.addEventListener("change", function(ev){
+    var input = ev.target.closest('[data-field="name"]');
+    if (!input) return;
+    var i = Number(ev.target.closest("[data-poly-row]").getAttribute("data-poly-row"));
+    state.polyPoints[i].name = cleanName(input.value);
+    renderPolyList();
     render();
   });
   els.polyList.addEventListener("click", function(ev){
@@ -2390,8 +2763,8 @@
     $("polyInput").hidden = !poly;
     $("inputHeading").textContent = poly ? "輸入一串原點座標" : "輸入兩端座標";
     $("inputHint").innerHTML = poly
-      ? "照路線順序放入<b>一串原點</b>，工具會連成一條線、<b>整條一起算</b>：定距與等分每段都劃分，中間點是每段的正中間。可以用上方一次貼上多個座標，或在下面逐點輸入、增刪與調整順序。<b>高程 H</b> 可不填。"
-      : "已先填一組範例（兩點相距 100 m），直接改成你的座標即可。<b>高程 H</b> 填原座標的高程（可只填一端，也可不填）；也可以把「N, E, H」整串貼進 N 欄，會自動拆開。";
+      ? "照路線順序放入<b>一串原點</b>，工具會連成一條線、<b>整條一起算</b>：定距與等分每段都劃分，中間點是每段的正中間。每個原點都可以填<b>原始座標名稱</b>（不填自動用 A、B、C…）。可以用上方一次貼上多個座標，或在下面逐點輸入、增刪與調整順序。<b>高程 H</b> 可不填。"
+      : "已先填一組範例（兩點相距 100 m），直接改成你的座標即可，<b>原始座標名稱</b>也可以改成你的點名。<b>高程 H</b> 填原座標的高程（可只填一端，也可不填）；也可以把「名稱, N, E, H」整串貼進 N 欄，會自動拆開。";
     $("toggleEndsLabel").textContent = poly ? "包含全部原點" : "包含起點與終點";
     $("toggleMidLabel").textContent = poly ? "同時加入每段中間點" : "同時加入中間點";
     $("legendVertex").hidden = !poly;
@@ -2411,10 +2784,12 @@
     btn.addEventListener("click", function(){
       state.inputMode = btn.getAttribute("data-input-mode");
       state.selected = -1;
+      resetDiagramView();
       syncInputModeUI();
       render();
       toast(state.inputMode === "poly"
-        ? "多點連線：一串點連成一條線，整條一起算" : "兩點計算：起點 A 到終點 B");
+        ? "多點連線：一串點連成一條線，整條一起算"
+        : "兩點計算：起點 " + pairNameA() + " 到終點 " + pairNameB());
     });
   });
   document.querySelectorAll("[data-distance-origin]").forEach(function(btn){
