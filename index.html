@@ -197,6 +197,10 @@
     background:var(--orange);color:#fff;font-weight:800;font-size:14.5px;flex:none;
   }
   .copy-btn:active{filter:brightness(.92)}
+  .copy-btn:disabled{opacity:.45;cursor:default}
+  .mid-strip.is-deleted{border-color:var(--danger);background:var(--danger-soft)}
+  .mid-strip.is-deleted .label{color:var(--danger)}
+  .mid-strip.is-deleted .coords{text-decoration:line-through;color:var(--muted)}
 
   /* ---------- mode & params ---------- */
   .segmented{
@@ -345,8 +349,9 @@
   .name-settings .ns-note b{color:var(--ink)}
 
   .row-head,.row{
-    display:grid;grid-template-columns:148px 104px 1fr 1fr 128px auto 52px;gap:10px;align-items:center;
+    display:grid;grid-template-columns:128px 96px 1.15fr 1fr 112px auto 50px 50px;gap:8px;align-items:center;
   }
+  .row-actions{display:contents}
   .coord .tweak{display:block;font-size:11.5px;color:var(--orange);font-weight:700;margin-top:1px}
   .coord .tweak.plain{color:var(--muted);font-weight:500}
   .coord.no-h{color:var(--muted)}
@@ -385,12 +390,31 @@
   .tag.divide{background:var(--blue-soft);color:var(--blue);border-color:transparent}
   .tag.both{background:var(--dark);color:var(--bg);border-color:transparent}
   @media (prefers-color-scheme: dark){.tag.offset{color:#1d1433}}
-  .row-copy{
+  .row-copy,.row-del{
     width:46px;height:46px;border-radius:12px;border:1.5px solid var(--line);
     background:var(--card);color:var(--teal);font-size:17px;display:grid;place-items:center;
   }
   .row-copy:active{background:var(--teal-soft)}
+  .row-del{color:var(--danger)}
+  .row-del:active{background:var(--danger-soft)}
+  .row-del-spacer{width:46px;height:46px}
   .empty{padding:28px 16px;text-align:center;color:var(--muted);font-size:15px;line-height:1.7}
+  .count-pill.danger{background:var(--danger-soft);color:var(--danger)}
+  .deleted-box{
+    margin-top:18px;border:1.5px dashed var(--danger);border-radius:14px;
+    background:var(--card-2);padding:14px;
+  }
+  .deleted-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+  .deleted-head strong{font-size:15.5px;font-weight:900}
+  .deleted-head .ghost-btn{margin-left:auto;min-height:44px;border-radius:12px}
+  .deleted-note{margin:8px 0 4px;color:var(--muted);font-size:13.5px;line-height:1.6}
+  .deleted-row{
+    display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;
+    padding:10px 2px;border-top:1px solid var(--line);
+  }
+  .deleted-row .d-name{font-weight:900;font-size:15.5px;color:var(--muted)}
+  .deleted-row .d-coords{font-family:"IBM Plex Mono",monospace;font-size:14px;color:var(--muted);word-break:break-all}
+  .deleted-row .d-restore{margin-left:auto;min-height:44px;border-radius:12px;color:var(--teal)}
 
   .formula{color:var(--muted);font-size:13px;line-height:1.75;padding:0 4px}
   .formula code{font-family:"IBM Plex Mono",monospace;background:var(--card-2);padding:1px 7px;border-radius:6px;color:var(--ink)}
@@ -403,6 +427,11 @@
     box-shadow:0 12px 30px rgba(0,0,0,.3);z-index:50;max-width:calc(100vw - 32px);text-align:center;
   }
   .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast.has-action{pointer-events:auto;display:flex;align-items:center;gap:14px}
+  .toast button{
+    flex:none;min-height:40px;padding:6px 16px;border-radius:999px;border:none;
+    background:var(--orange);color:#fff;font-weight:800;font-size:14.5px;
+  }
 
   @media (max-width:720px){
     .wrap{padding:16px 12px 44px}
@@ -428,13 +457,13 @@
     .decimals{margin-left:0;width:100%}
     .row-head{display:none}
     .row{
-      grid-template-columns:1fr auto;grid-template-areas:"idx copy" "coords coords" "dist tag";
+      grid-template-columns:1fr auto;grid-template-areas:"idx actions" "coords coords" "dist tag";
       gap:6px 10px;padding:14px 12px;
     }
     .row .idx{grid-area:idx}
     .name-input{flex:none;width:min(52vw,200px)}
     .diagram-tools button{min-width:38px;height:38px}
-    .row .row-copy{grid-area:copy}
+    .row .row-actions{grid-area:actions;display:flex;gap:8px}
     .row .coords-cell{grid-area:coords;display:grid;gap:3px}
     .row .dist{grid-area:dist}
     .row .tag-cell{grid-area:tag;text-align:right}
@@ -453,7 +482,7 @@
 
   <header class="hero">
     <h1>沿著一條線，<span class="hl">劃出新座標</span></h1>
-    <p>可以只算<b>兩點之間</b>，也可以一次放入<b>一串座標連成一條線</b>，整條一起算。用<b>定距</b>、<b>等分</b>、<b>中間點</b>算出每段中間的新座標，或從原座標<b>偏移指定距離</b>（含往上一點與下一點<b>兩側同時偏移</b>），<b>劃分方式可以同時選多種</b>、結果合併成一份清單；<b>原始座標可以自訂名稱</b>，<b>新座標的名稱</b>可以設定前綴與起始編號、也能逐點改名；填了<b>原座標高程 H</b>，<b>非原始座標</b>（內插點、中間點、偏移點）的高程全部都會小幅微調、相差不大，原始座標的原高程不動。結果可一鍵複製貼到 Excel 或 LINE，也可選擇<b>隱藏原始點</b>再複製。</p>
+    <p>可以只算<b>兩點之間</b>，也可以一次放入<b>一串座標連成一條線</b>，整條一起算。用<b>定距</b>、<b>等分</b>、<b>中間點</b>算出每段中間的新座標，或從原座標<b>偏移指定距離</b>（含往上一點與下一點<b>兩側同時偏移</b>），<b>劃分方式可以同時選多種</b>、結果合併成一份清單；<b>原始座標可以自訂名稱</b>，<b>新座標的名稱</b>可以設定前綴與起始編號、也能逐點改名；填了<b>原座標高程 H</b>，<b>非原始座標</b>（內插點、中間點、偏移點）的高程全部都會小幅微調、相差不大，原始座標的原高程不動。結果可一鍵複製貼到 Excel 或 LINE，也可選擇<b>隱藏原始點</b>再複製；不要的<b>新座標可以刪除</b>，刪錯也能<b>復原</b>。</p>
   </header>
 
   <!-- 1. inputs -->
@@ -549,7 +578,7 @@
         <div class="stat"><div class="k" id="statDELabel">ΔE（B − A）</div><div class="v" id="statDE">—</div></div>
       </div>
       <div class="segment-summary" id="segmentSummary" hidden></div>
-      <div class="mid-strip">
+      <div class="mid-strip" id="midStrip">
         <span class="label"><span class="dot mid"></span><span id="midLabel">中間點</span></span>
         <span class="coords" id="midCoords">—</span>
         <button class="copy-btn" id="copyMidBtn" type="button">複製中間點</button>
@@ -821,13 +850,23 @@
       <button class="primary-btn" id="copyTableBtn" type="button">複製整表（貼 Excel）</button>
       <button class="ghost-btn" id="copyListBtn" type="button">複製座標清單（N, E）</button>
       <button class="ghost-btn" id="downloadBtn" type="button">下載 CSV</button>
+      <button class="ghost-btn" id="undoDeleteBtn" type="button" disabled title="還原上一步刪除（Ctrl+Z）">↩ 復原刪除</button>
       <button type="button" class="toggle" id="toggleHideOriginals" aria-pressed="false"><span class="sw"></span>隱藏原始點（複製與 CSV 也不含）</button>
     </div>
 
     <div class="row-head" aria-hidden="true">
-      <span>名稱（可點改）</span><span id="distHead">距起點 (m)</span><span>N 北座標</span><span>E 東座標</span><span>高程 H (m)</span><span>備註</span><span></span>
+      <span>名稱（可點改）</span><span id="distHead">距起點 (m)</span><span>N 北座標</span><span>E 東座標</span><span>高程 H (m)</span><span>備註</span><span></span><span></span>
     </div>
     <div id="rows"></div>
+    <div class="deleted-box" id="deletedBox" hidden>
+      <div class="deleted-head">
+        <strong>已刪除的新座標</strong>
+        <span class="count-pill danger" id="deletedCount">0 點</span>
+        <button class="ghost-btn" id="restoreAllBtn" type="button">全部復原</button>
+      </div>
+      <p class="deleted-note">刪除的點不會出現在清單、示意圖、複製整表、座標清單與 CSV；中間點刪掉時，上方摘要也會標示已刪除並停用複製。刪錯了可以逐點復原，或按上方「復原刪除」還原上一步（Ctrl+Z）。</p>
+      <div id="deletedRows"></div>
+    </div>
   </section>
 
   <p class="formula">
@@ -847,10 +886,11 @@
     原始座標顯示自訂的原始座標名稱；新座標依設定的名稱前綴與起始編號、照沿線順序自動命名（預設 P1、P2、…），也可以在清單裡逐點改名，複製整表、座標清單與 CSV 都含名稱。
     清單可選擇隱藏原始點，隱藏後複製整表、座標清單與 CSV 都不含原始點，新座標的名稱不變。
     位置示意圖可在圖框內拖移移動位置，並以按鈕、滑鼠滾輪或雙指放大、縮小，按「重置」回到整圖。
+    不要的新座標可按清單該列的 ✕ 刪除（原始座標不能刪除），刪除後不列入清單、示意圖、複製與 CSV，其餘新座標的編號會依序遞補；刪錯可按「復原刪除」還原上一步，也可在清單下方「已刪除的新座標」逐點或全部復原，復原後名稱與順序回到刪除前。
   </p>
 </main>
 
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastAction" hidden>復原</button></div>
 
 <script>
 (function(){
@@ -882,6 +922,8 @@
     newNameStart: 1,       // 新座標起始編號
     newNamePad: 0,         // 新座標編號補零至幾位（0 = 不補）
     customNames: {},       // 逐點改名：pointKey -> 名稱
+    deletedKeys: {},       // 已刪除的新座標：pointKey -> 刪除當下的名稱（原始座標不能刪）
+    deleteHistory: [],     // 刪除紀錄堆疊 [{keys:[...]}]，供「復原刪除」一步步還原
     diagramView: { x:0, y:0, w:640, h:300 }, // 示意圖可拖移／縮放的視窗
     polyPoints: POLY_EXAMPLE.map(function(p){ return { name:p.name, n:p.n, e:p.e, h:p.h }; }),
     points: [],            // last computed points
@@ -916,6 +958,10 @@
     distanceNote:$("distanceNote"), divideNote:$("divideNote"), ratioRead:$("ratioRead"),
     diagram:$("diagram"), diagramCap:$("diagramCap"),
     rows:$("rows"), countPill:$("countPill"), toast:$("toast"), resultHint:$("resultHint"),
+    toastMsg:$("toastMsg"), toastAction:$("toastAction"),
+    deletedBox:$("deletedBox"), deletedRows:$("deletedRows"), deletedCount:$("deletedCount"),
+    undoDeleteBtn:$("undoDeleteBtn"), restoreAllBtn:$("restoreAllBtn"),
+    midStrip:$("midStrip"), copyMidBtn:$("copyMidBtn"),
     polyList:$("polyList"), bulkInput:$("bulkInput"),
     segmentSummary:$("segmentSummary"), midLabel:$("midLabel"),
     statDistLabel:$("statDistLabel"), statDistSub:$("statDistSub"),
@@ -1032,12 +1078,15 @@
     s = String(s == null ? "" : s);
     return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   }
-  // 逐點改名的鍵：用點的種類與位置，重新計算後同一個點還認得出來
+  // 逐點改名與刪除紀錄的鍵：用點的種類、沿線位置與座標，
+  // 重新計算後同一個點還認得出來
   function pointKey(p){
-    return [p.kind, p.n.toFixed(4), p.e.toFixed(4), p.offsetGroup || ""].join("|");
+    return [p.kind, (p.s || 0).toFixed(4), p.n.toFixed(4), p.e.toFixed(4),
+            p.offsetGroup || ""].join("|");
   }
   // 原始座標用它自己的名稱；新座標依前綴＋起始編號、照沿線順序命名，
-  // 逐點改過的名字優先。隱藏原始點時新座標名稱不變。
+  // 逐點改過的名字優先。隱藏原始點時新座標名稱不變；已刪除的新座標
+  // 不占編號，其餘依序遞補，復原後回到原編號。
   function assignDisplayNames(points){
     var seq = isFinite(state.newNameStart) ? state.newNameStart : 1;
     points.forEach(function(p){
@@ -1045,6 +1094,11 @@
         p.displayName = cleanName(p.originalName) ||
           (p.kind === "start" ? pairNameA() : p.kind === "end" ? pairNameB() : "原點");
         p.autoName = p.displayName;
+      } else if (p.deleted){
+        // 已刪除的新座標不占編號，保留刪除當下的名稱供復原區辨認
+        p.autoName = "";
+        p.displayName = state.deletedKeys[pointKey(p)] ||
+          state.customNames[pointKey(p)] || "已刪除的點";
       } else {
         var num = String(seq);
         seq++;
@@ -1055,11 +1109,23 @@
     });
   }
   var toastTimer = null;
+  function hideToast(){ els.toast.classList.remove("show"); }
   function toast(msg){
-    els.toast.textContent = msg;
+    els.toastMsg.textContent = msg;
+    els.toastAction.hidden = true;
+    els.toast.classList.remove("has-action");
     els.toast.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function(){ els.toast.classList.remove("show"); }, 2200);
+    toastTimer = setTimeout(hideToast, 2200);
+  }
+  // 刪除後的提示帶「復原」按鈕，停留久一點，刪錯馬上按得回來
+  function toastUndo(msg){
+    els.toastMsg.textContent = msg;
+    els.toastAction.hidden = false;
+    els.toast.classList.add("has-action");
+    els.toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, 6000);
   }
   function copyText(text, okMsg){
     function fallback(){
@@ -1884,15 +1950,95 @@
   function isOriginalPoint(p){
     return p.kind === "start" || p.kind === "end" || p.kind === "vertex";
   }
-  // 目前要顯示／複製的點：隱藏原始點時排除起點、終點與中間原點，
-  // 編號照顯示的點依序重新排列（displayIdx），複製與 CSV 用同一份。
+  // 目前要顯示／複製的點：排除已刪除的新座標；隱藏原始點時再排除
+  // 起點、終點與中間原點。編號照顯示的點依序重新排列（displayIdx），
+  // 複製與 CSV 用同一份。
   function visiblePoints(){
-    var list = state.hideOriginals
-      ? state.points.filter(function(p){ return !isOriginalPoint(p); })
-      : state.points.slice();
+    var list = state.points.filter(function(p){
+      return !p.deleted && !(state.hideOriginals && isOriginalPoint(p));
+    });
     state.points.forEach(function(p, i){ p.origIndex = i; p.displayIdx = null; });
     list.forEach(function(p, i){ p.displayIdx = i + 1; });
     return list;
+  }
+
+  /* ---------- 刪除新座標與復原 ---------- */
+  // 只有新座標可以刪（原始座標不在此列）；刪除以 pointKey 記錄，
+  // 重新計算後同一個點仍維持刪除，復原後名稱與順序回到刪除前。
+  function markDeleted(points){
+    points.forEach(function(p){
+      p.deleted = !isOriginalPoint(p) && !!state.deletedKeys[pointKey(p)];
+    });
+  }
+  function deletedPoints(){
+    return state.points.filter(function(p){ return p.deleted; });
+  }
+  function removeFromHistory(key){
+    state.deleteHistory = state.deleteHistory
+      .map(function(entry){
+        return { keys: entry.keys.filter(function(k){ return k !== key; }) };
+      })
+      .filter(function(entry){ return entry.keys.length; });
+  }
+  function deletePoint(p){
+    if (!p || isOriginalPoint(p) || p.deleted) return;
+    var key = pointKey(p);
+    state.deletedKeys[key] = p.displayName;
+    state.deleteHistory.push({ keys:[key] });
+    state.selected = -1;
+    render();
+    toastUndo("已刪除 " + p.displayName + "，刪錯可按復原");
+  }
+  function undoDelete(){
+    var entry = state.deleteHistory.pop();
+    if (!entry){ toast("沒有可復原的刪除"); return; }
+    entry.keys.forEach(function(key){ delete state.deletedKeys[key]; });
+    state.selected = -1;
+    render();
+    toast(entry.keys.length > 1
+      ? "已復原 " + entry.keys.length + " 個新座標"
+      : "已復原刪除的新座標");
+  }
+  function restorePoint(p){
+    if (!p || !p.deleted) return;
+    var key = pointKey(p);
+    var name = p.displayName;
+    delete state.deletedKeys[key];
+    removeFromHistory(key);
+    state.selected = -1;
+    render();
+    toast("已復原 " + name);
+  }
+  function restoreAllDeleted(){
+    var n = Object.keys(state.deletedKeys).length;
+    if (!n){ toast("目前沒有已刪除的新座標"); return; }
+    state.deletedKeys = {};
+    state.deleteHistory = [];
+    state.selected = -1;
+    render();
+    toast("已全部復原，共 " + n + " 個新座標");
+  }
+  function updateDeletedUI(){
+    state.points.forEach(function(p, i){
+      if (p.origIndex == null) p.origIndex = i;
+    });
+    var list = deletedPoints();
+    els.undoDeleteBtn.disabled = !state.deleteHistory.length;
+    els.deletedBox.hidden = !list.length;
+    if (!list.length){ els.deletedRows.innerHTML = ""; return; }
+    els.deletedCount.textContent = list.length + " 點";
+    els.deletedRows.innerHTML = list.map(function(p){
+      var label = kindLabel(p);
+      return '<div class="deleted-row">' +
+        '<span class="d-name">' + escHtml(p.displayName) + '</span>' +
+        (label ? '<span class="' + kindClass(p) + '">' + escHtml(label) + '</span>' : '') +
+        '<span class="d-coords">N ' + fmt(p.n, state.decimals) +
+          '，E ' + fmt(p.e, state.decimals) +
+          (p.h != null ? '，H ' + fmt(p.h, state.decimals) : '') + '</span>' +
+        '<button type="button" class="ghost-btn d-restore" data-restore="' + p.origIndex +
+          '" aria-label="復原新座標 ' + escHtml(p.displayName) + '">復原</button>' +
+        '</div>';
+    }).join("");
   }
 
   // 兩點模式：把自訂的原始座標名稱同步到標題、偏移選項與圖例
@@ -1918,6 +2064,7 @@
     var r = state.inputMode === "poly" ? computePoly() : compute();
     updateElevNote(r);
     state.points = r.points || [];
+    markDeleted(state.points);
     assignDisplayNames(state.points);
     $("resetNamesBtn").disabled = !Object.keys(state.customNames).length;
     state.result = r;
@@ -1928,6 +2075,7 @@
       els.summaryBlock.style.display = "none";
       els.rows.innerHTML = '<div class="empty">座標填好後，這裡會列出算出的新座標。</div>';
       els.countPill.textContent = "0 點";
+      updateDeletedUI();
       drawDiagram(null);
       els.diagramCap.textContent = "";
       return;
@@ -1977,6 +2125,15 @@
           (Math.abs(r.mid.hTweak) >= 0.0005
             ? ' <span class="axis">（微調 ' + signed(r.mid.hTweak, 3) + '）</span>' : '')
         : '');
+    // 中間點被刪除時，上方摘要同步標示已刪除並停用複製，復原後恢復
+    var midDeleted = state.points.some(function(p){
+      return p.deleted && Math.abs(p.n - r.mid.n) < 1e-4 &&
+             Math.abs(p.e - r.mid.e) < 1e-4;
+    });
+    els.midStrip.classList.toggle("is-deleted", midDeleted);
+    els.copyMidBtn.disabled = midDeleted;
+    els.copyMidBtn.textContent = midDeleted ? "中間點已刪除" : "複製中間點";
+    if (midDeleted) els.midLabel.textContent += "（已刪除）";
 
     if (r.error){
       els.errorBox.textContent = r.error;
@@ -1987,10 +2144,16 @@
 
     var modeNames = selectedModeNames();
     var visible = visiblePoints();
-    var hiddenCount = r.points.length - visible.length;
+    var deletedCount = deletedPoints().length;
+    var hiddenCount = state.hideOriginals
+      ? r.points.filter(function(p){ return isOriginalPoint(p); }).length : 0;
+    var pillNotes = [];
+    if (hiddenCount > 0) pillNotes.push("已隱藏 " + hiddenCount + " 個原始點");
+    if (deletedCount > 0) pillNotes.push("已刪除 " + deletedCount + " 點");
     els.countPill.textContent = (modeNames.length > 1 ? modeNames.join("＋") + "・" : "") +
       visible.length + " 點" +
-      (hiddenCount > 0 ? "（已隱藏 " + hiddenCount + " 個原始點）" : "");
+      (pillNotes.length ? "（" + pillNotes.join("、") + "）" : "");
+    updateDeletedUI();
     els.distHead.textContent = (hasMode("offset") && modeNames.length === 1) ? "距離 (m)"
       : (r.poly ? "累計里程 (m)" : "距起點 (m)");
     els.resultHint.textContent = (hasMode("offset") && modeNames.length === 1)
@@ -2010,13 +2173,18 @@
         ? "原始點已隱藏，複製整表、座標清單與 CSV 都不含原始點，新座標的名稱不變。"
         : "已開啟隱藏原始點，目前清單裡本來就沒有原始點。";
     }
+    els.resultHint.textContent += deletedCount > 0
+      ? "已刪除 " + deletedCount + " 個新座標，不列入清單、示意圖、複製與 CSV；刪錯可在清單下方逐點復原，或按「復原刪除」還原上一步。"
+      : "不要的新座標可按該列右邊的 ✕ 刪除，刪錯可以復原。";
 
     if (!visible.length){
       els.rows.innerHTML = '<div class="empty">' + (r.error
         ? "修正上面的設定後，這裡會列出算出的新座標。"
-        : (r.points.length && state.hideOriginals
-          ? "原始點已隱藏，目前沒有非原始座標可顯示。<br>可以關閉「隱藏原始點」，或改小間距產生新座標。"
-          : "目前設定下沒有產生任何點。<br>可以打開包含原點／中間點的開關，或改小間距。")) + '</div>';
+        : deletedCount > 0
+          ? "新座標已全部刪除（共 " + deletedCount + " 點），目前沒有可顯示的點。<br>可在下方「已刪除的新座標」逐點復原，或按「復原刪除」還原上一步。"
+          : (r.points.length && state.hideOriginals
+            ? "原始點已隱藏，目前沒有非原始座標可顯示。<br>可以關閉「隱藏原始點」，或改小間距產生新座標。"
+            : "目前設定下沒有產生任何點。<br>可以打開包含原點／中間點的開關，或改小間距。")) + '</div>';
     } else {
       var html = "";
       visible.forEach(function(p){
@@ -2053,7 +2221,12 @@
               hCell +
             '</span>' +
             '<span class="tag-cell">' + (label ? '<span class="' + kindClass(p) + '">' + label + '</span>' : '') + '</span>' +
-            '<button type="button" class="row-copy" data-copy="' + i + '" aria-label="複製 ' + escHtml(p.displayName) + ' 座標" title="複製這個點">⧉</button>' +
+            '<span class="row-actions">' +
+              '<button type="button" class="row-copy" data-copy="' + i + '" aria-label="複製 ' + escHtml(p.displayName) + ' 座標" title="複製這個點">⧉</button>' +
+              (isOriginalPoint(p)
+                ? '<span class="row-del-spacer" aria-hidden="true"></span>'
+                : '<button type="button" class="row-del" data-delete="' + i + '" aria-label="刪除新座標 ' + escHtml(p.displayName) + '" title="刪除這個新座標（刪錯可復原）">✕</button>') +
+            '</span>' +
           '</div>';
       });
       els.rows.innerHTML = html;
@@ -2075,9 +2248,11 @@
     }
 
     var A = r.A, B = r.B;
+    var activePoints = (r.points || []).filter(function(p){ return !p.deleted; });
+    var deletedCount = (r.points || []).length - activePoints.length;
     var minE = Math.min(A.e, B.e), maxE = Math.max(A.e, B.e);
     var minN = Math.min(A.n, B.n), maxN = Math.max(A.n, B.n);
-    (r.points || []).forEach(function(p){
+    activePoints.forEach(function(p){
       minE = Math.min(minE, p.e); maxE = Math.max(maxE, p.e);
       minN = Math.min(minN, p.n); maxN = Math.max(maxN, p.n);
     });
@@ -2111,7 +2286,7 @@
 
     // dashed offset line joining same-side offset points (left/right/azimuth);
     // along-line prev/next points sit on the line itself, so no joining line for them
-    var offsetPts = (r.points || []).filter(function(p){ return p.kind === "offset"; });
+    var offsetPts = activePoints.filter(function(p){ return p.kind === "offset"; });
     var offsetGroups = {};
     offsetPts.forEach(function(p){
       var g = p.offsetGroup || "azimuth";
@@ -2127,7 +2302,7 @@
     });
 
     // dashed connectors from original points to their offset points
-    (r.points || []).forEach(function(p){
+    activePoints.forEach(function(p){
       if (p.kind !== "offset") return;
       svg += '<line x1="' + X(p.baseE) + '" y1="' + Y(p.baseN) + '" x2="' + X(p.e) + '" y2="' + Y(p.n) +
              '" stroke="var(--violet)" stroke-width="2.5" stroke-dasharray="7 5" stroke-linecap="round"/>';
@@ -2150,7 +2325,7 @@
     }
 
     // points (draw small ones first, special ones on top)
-    var pts = (r.points && r.points.length) ? r.points : (r.poly
+    var pts = (r.points && r.points.length) ? activePoints : (r.poly
       ? r.poly.controls.map(function(c, ci){
           return { idx:ci + 1, shortLabel:c.name, displayName:c.name, originalName:c.name,
                    kind:ci === 0 ? "start" : (ci === r.poly.controls.length - 1 ? "end" : "vertex"),
@@ -2181,14 +2356,15 @@
                  : pSources.length > 1 ? "var(--blue)"
                  : pSources[0] === "等分" ? "var(--blue)"
                  : "var(--teal)";
-      svg += '<circle data-pt="' + i + '" cx="' + X(p.e) + '" cy="' + Y(p.n) + '" r="' + rad + '"' +
+      var ptIndex = p.origIndex != null ? p.origIndex : i;
+      svg += '<circle data-pt="' + ptIndex + '" cx="' + X(p.e) + '" cy="' + Y(p.n) + '" r="' + rad + '"' +
              ' fill="' + fill + '" stroke="' + stroke + '" stroke-width="3" style="cursor:pointer">' +
              '<title>' + escHtml(p.displayName || "") +
              (isOriginalPoint(p) && !p.displayIdx && state.hideOriginals ? '（原始點，已隱藏）' : '') +
              (kindLabel(p) ? '（' + escHtml(kindLabel(p)) + '）' : '') +
              '　N ' + fmt(p.n, state.decimals) + '，E ' + fmt(p.e, state.decimals) +
              (p.h != null ? '，H ' + fmt(p.h, state.decimals) : '') + '</title></circle>';
-      if (i === state.selected){
+      if (ptIndex === state.selected){
         svg += '<circle cx="' + X(p.e) + '" cy="' + Y(p.n) + '" r="' + (rad + 7) + '" fill="none" stroke="var(--orange)" stroke-width="2.5" stroke-dasharray="5 4"/>';
       }
       if (special || pts.length <= 60){
@@ -2208,11 +2384,14 @@
 
     els.diagram.innerHTML = svg;
     applyDiagramView();
-    els.diagramCap.textContent = r.poly
+    els.diagramCap.textContent = (r.poly
       ? "共 " + r.poly.controls.length + " 個原點、" + r.poly.segments.length +
         " 段，整條總長 " + fmt(r.poly.total, 3) + " m，圖上共 " + pts.length + " 個點。"
       : pairNameA() + " → " + pairNameB() + " 方位角 " + fmt(azimuthDeg(r.dN, r.dE), 2) + "°，總距離 " + fmt(r.dist, 3) + " m" +
-        (pts.length > 3 ? "，圖上共 " + pts.length + " 個點。" : "。");
+        (pts.length > 3 ? "，圖上共 " + pts.length + " 個點。" : "。")) +
+      (deletedCount > 0
+        ? "已刪除的 " + deletedCount + " 個新座標未顯示在圖上，可在下方清單復原。"
+        : "");
   }
 
   /* ---------- diagram pan & zoom（拖移、放大、縮小） ---------- */
@@ -2265,9 +2444,20 @@
   function hasAnyH(list){
     return list.some(function(p){ return p.h != null; });
   }
+  function noPointsMessage(verb){
+    if (deletedPoints().length)
+      return "新座標已全部刪除，目前沒有可" + verb + "的點；可在清單下方復原";
+    if (state.hideOriginals) return "原始點已隱藏，目前沒有可" + verb + "的點";
+    return "目前沒有可" + verb + "的點";
+  }
   $("copyMidBtn").addEventListener("click", function(){
     var r = state.result;
     if (!r || !r.mid){ toast("先填好座標"); return; }
+    var midDeleted = state.points.some(function(p){
+      return p.deleted && Math.abs(p.n - r.mid.n) < 1e-4 &&
+             Math.abs(p.e - r.mid.e) < 1e-4;
+    });
+    if (midDeleted){ toast("中間點已刪除，可在下方清單復原"); return; }
     copyText(fmt(r.mid.n, state.decimals) + ", " + fmt(r.mid.e, state.decimals) +
              (r.mid.h != null ? ", " + fmt(r.mid.h, state.decimals) : ""),
              "已複製" + (r.poly ? "整條正中間點" : "中間點") + "座標" +
@@ -2275,7 +2465,7 @@
   });
   $("copyTableBtn").addEventListener("click", function(){
     var list = visiblePoints();
-    if (!list.length){ toast(state.hideOriginals ? "原始點已隱藏，目前沒有可複製的點" : "目前沒有可複製的點"); return; }
+    if (!list.length){ toast(noPointsMessage("複製")); return; }
     var withH = hasAnyH(list);
     var lines = ["名稱\t" + els.distHead.textContent.replace(" (m)", "(m)") + "\tN\tE" + (withH ? "\t高程H(m)\t微調(m)" : "") + "\t備註"];
     list.forEach(function(p){
@@ -2288,7 +2478,7 @@
   });
   $("copyListBtn").addEventListener("click", function(){
     var list = visiblePoints();
-    if (!list.length){ toast(state.hideOriginals ? "原始點已隱藏，目前沒有可複製的點" : "目前沒有可複製的點"); return; }
+    if (!list.length){ toast(noPointsMessage("複製")); return; }
     var lines = list.map(function(p){
       var label = kindLabel(p);
       return p.displayName + (label ? "（" + label + "）" : "") + "　N " +
@@ -2299,7 +2489,7 @@
   });
   $("downloadBtn").addEventListener("click", function(){
     var list = visiblePoints();
-    if (!list.length){ toast(state.hideOriginals ? "原始點已隱藏，目前沒有可下載的點" : "目前沒有可下載的點"); return; }
+    if (!list.length){ toast(noPointsMessage("下載")); return; }
     var withH = hasAnyH(list);
     var lines = ["名稱," + els.distHead.textContent.replace(" (m)", "(m)") + ",N,E" + (withH ? ",高程H(m),微調(m)" : "") + ",備註"];
     list.forEach(function(p){
@@ -2321,6 +2511,11 @@
   });
   els.rows.addEventListener("click", function(ev){
     if (ev.target.closest(".name-input")) return; // 改名時不要觸發選取重繪
+    var delBtn = ev.target.closest("[data-delete]");
+    if (delBtn){
+      deletePoint(state.points[Number(delBtn.getAttribute("data-delete"))]);
+      return;
+    }
     var btn = ev.target.closest("[data-copy]");
     if (btn){
       var p = state.points[Number(btn.getAttribute("data-copy"))];
@@ -2374,6 +2569,24 @@
     if (ev.key === "Enter" && ev.target.closest(".name-input")){
       ev.preventDefault();
       ev.target.blur();
+    }
+  });
+  els.deletedRows.addEventListener("click", function(ev){
+    var btn = ev.target.closest("[data-restore]");
+    if (btn) restorePoint(state.points[Number(btn.getAttribute("data-restore"))]);
+  });
+  els.undoDeleteBtn.addEventListener("click", undoDelete);
+  els.restoreAllBtn.addEventListener("click", restoreAllDeleted);
+  els.toastAction.addEventListener("click", undoDelete);
+  document.addEventListener("keydown", function(ev){
+    if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey &&
+        (ev.key === "z" || ev.key === "Z")){
+      var t = ev.target;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" ||
+                t.tagName === "SELECT" || t.isContentEditable)) return;
+      if (!state.deleteHistory.length) return;
+      ev.preventDefault();
+      undoDelete();
     }
   });
   var suppressDiagramClick = false;
