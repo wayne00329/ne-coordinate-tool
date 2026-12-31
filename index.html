@@ -406,7 +406,7 @@
 
   <header class="hero">
     <h1>沿著一條線，<span class="hl">劃出新座標</span></h1>
-    <p>可以只算<b>兩點之間</b>，也可以一次放入<b>一串座標連成一條線</b>，整條一起算。用<b>定距</b>、<b>等分</b>、<b>中間點</b>算出每段中間的新座標，或從原座標<b>偏移指定距離</b>（含往上一點與下一點<b>兩側同時偏移</b>），<b>劃分方式可以同時選多種</b>、結果合併成一份清單；填了<b>原座標高程 H</b>，新座標的高程會從原高程小幅微調、相差不大。結果可一鍵複製貼到 Excel 或 LINE。</p>
+    <p>可以只算<b>兩點之間</b>，也可以一次放入<b>一串座標連成一條線</b>，整條一起算。用<b>定距</b>、<b>等分</b>、<b>中間點</b>算出每段中間的新座標，或從原座標<b>偏移指定距離</b>（含往上一點與下一點<b>兩側同時偏移</b>），<b>劃分方式可以同時選多種</b>、結果合併成一份清單；填了<b>原座標高程 H</b>，<b>非原始座標</b>（內插點、中間點、偏移點）的高程全部都會小幅微調、相差不大，原始座標的原高程不動。結果可一鍵複製貼到 Excel 或 LINE，也可選擇<b>隱藏原始點</b>再複製。</p>
   </header>
 
   <!-- 1. inputs -->
@@ -687,7 +687,7 @@
     <div class="elev-box">
       <div class="elev-head">
         <strong>高程微調</strong>
-        <span>新座標的高程以原座標高程為基準，只小幅微調，不會相差太大；起點、終點的原高程不動。</span>
+        <span>開啟微調時，只要不是原始座標（內插點、中間點、偏移點），高程全部都會微調，只小幅調整、不會相差太大；原始座標的原高程不動。</span>
       </div>
       <div class="elev-row">
         <button type="button" class="toggle mid-toggle" id="toggleElevTweak" aria-pressed="true"><span class="sw"></span>開啟微調</button>
@@ -739,6 +739,7 @@
       <button class="primary-btn" id="copyTableBtn" type="button">複製整表（貼 Excel）</button>
       <button class="ghost-btn" id="copyListBtn" type="button">複製座標清單（N, E）</button>
       <button class="ghost-btn" id="downloadBtn" type="button">下載 CSV</button>
+      <button type="button" class="toggle" id="toggleHideOriginals" aria-pressed="false"><span class="sw"></span>隱藏原始點（複製與 CSV 也不含）</button>
     </div>
 
     <div class="row-head" aria-hidden="true">
@@ -753,14 +754,15 @@
     <code>E = E<sub>A</sub> + ΔE × (s ÷ 總距離)</code>；
     中間點即 s ＝ 總距離 ÷ 2 處，也就是兩端座標各取平均。
     高程先以同樣比例在兩端原高程之間線性內插（只填一端時以該高程為基準），
-    再加上不超過所選幅度（預設 ±2 cm）的平滑微調，越靠近起終點微調越小，起終點原高程不變。
+    微調開啟時，所有非原始座標（內插點、中間點、偏移點）都會再加上不超過所選幅度（預設 ±2 cm）的微調，每點都實際調整、不會跟基準值一模一樣；只有原始座標的原高程不變。
     偏移：新座標 <code>N = N<sub>原</sub> + 距離 × cos(方位角)</code>、<code>E = E<sub>原</sub> + 距離 × sin(方位角)</code>；
-    垂直左右偏移的方位角為 A→B 方位角 ∓ 90°（左側減 90°、右側加 90°），可選左右兩側同時各產生一點；往上一點／下一點偏移是沿連線朝相鄰原座標移動指定距離，選兩側同時會在原始座標前後各產生一點，起點往上一點、終點往下一點則沿線往外延伸。偏移點高程與原座標相同。
+    垂直左右偏移的方位角為 A→B 方位角 ∓ 90°（左側減 90°、右側加 90°），可選左右兩側同時各產生一點；往上一點／下一點偏移是沿連線朝相鄰原座標移動指定距離，選兩側同時會在原始座標前後各產生一點，起點往上一點、終點往下一點則沿線往外延伸。偏移點不是原始座標，高程以原座標高程為基準微調。
     多點連線：先照順序連成一條折線，每段各自線性內插，清單的「累計里程」是從第一個原點沿整條線走到該點的距離；
     定距可選每段重新起算，或沿整條累計里程連續排點；等分與中間點是每段各自劃分；
     全部原點垂直偏移時，轉折點以相鄰兩段的平均行進方向取垂直方向，偏移距離仍是離原點的實際距離；往上一點／下一點偏移時，每個原點朝它前後相鄰原點的方向各偏移一點（兩側同時時），起點與終點缺的那一側沿線往外延伸。
     同時選多種劃分方式時，各方式算出的點合併成一份清單，位置重疊的點只列一次，備註會標明是哪幾種方式算出來的。
     編號（P1、P2、…）只依點沿線的順序排列，跟選了哪種劃分方式無關：偏移點依它沿線的位置排進清單，往上一點的排在原點之前、往下一點的排在原點之後，左右偏移排在所屬原點之後，不另外集中列在最後；複製與 CSV 的順序和編號相同。
+    清單可選擇隱藏原始點，隱藏後複製整表、座標清單與 CSV 都不含原始點，編號照顯示的點依序重新排列。
   </p>
 </main>
 
@@ -785,6 +787,7 @@
     fromEnd: false,
     distanceOrigin: "segment", // poly 定距: segment=每段重新起算 | chain=沿整條累計
     elevTweak: true,
+    hideOriginals: false,  // 隱藏原始點：清單、複製整表、座標清單、CSV 都不含原始點
     offsetBase: "a",       // a | b | both | mid
     offsetBasePoly: "all", // all | start | end | mid
     offsetDir: "azimuth",  // azimuth | perp | along（往上一點／下一點）
@@ -980,6 +983,23 @@
              f1: 1 + rnd() * 0.6, f2: 2.2 + rnd() * 1.2 };
   }
 
+  // 非原始座標的高程微調量：保證每點都實際調整（不會是 0、也不會小到看不出來），
+  // 大小不超過所選幅度。u 是點沿線的位置比例（0～1），salt 用來區分同一原點的
+  // 不同偏移點；full 為 true 時（偏移點）不做靠近原點的衰減。
+  function tweakAmount(ph, ampM, u, salt, full){
+    if (!(ampM > 0)) return 0;
+    var uu = Math.min(1, Math.max(0, u || 0));
+    var sp = (salt || 0) * 2.399963229728653; // 黃金角，讓不同 salt 的值彼此錯開
+    var raw = 0.7 * Math.sin(2 * Math.PI * ph.f1 * uu + ph.p1 + sp) +
+              0.3 * Math.sin(2 * Math.PI * ph.f2 * uu + ph.p2 + sp * 1.618);
+    var mag = 0.35 + 0.65 * Math.abs(raw);            // 至少是幅度的 35%
+    var env = full ? 1 : 0.5 + 0.5 * Math.sin(Math.PI * uu); // 線上點靠近原點時較小，但不歸零
+    var v = (raw < 0 ? -1 : 1) * ampM * mag * env;
+    var floor = Math.min(ampM, 0.001);                // 至少調整 1 mm（幅度更小時用滿幅度）
+    if (Math.abs(v) < floor) v = v < 0 ? -floor : floor;
+    return Math.max(-ampM, Math.min(ampM, v));
+  }
+
   function compute(){
     var inp = readInputs();
     var A = inp.A, B = inp.B;
@@ -997,19 +1017,17 @@
       if (hasAH && hasBH) return A.h + (B.h - A.h) * t;
       return hasAH ? A.h : B.h;
     }
-    function tweakH(t){
-      if (!hasH || ampM <= 0 || t <= 0 || t >= 1) return 0;
-      var envelope = Math.sin(Math.PI * t); // tapers to 0 at both original points
-      var raw = 0.7 * Math.sin(2 * Math.PI * ph.f1 * t + ph.p1) +
-                0.3 * Math.sin(2 * Math.PI * ph.f2 * t + ph.p2);
-      var v = ampM * envelope * raw;
-      return Math.max(-ampM, Math.min(ampM, v));
-    }
-    function elevAt(t){
+    // 只有原始座標（起點／終點）不調整；其他所有點（內插、中間、偏移）都微調
+    function elevAt(t, kind){
       if (!hasH) return { h:null, base:null, tweak:0 };
-      var base = baseH(t), tw = tweakH(t);
+      var base = baseH(t);
+      var isOriginal = kind === "start" || kind === "end";
+      var tw = isOriginal ? 0 : tweakAmount(ph, ampM, t, 0, false);
       return { h: base + tw, base: base, tweak: tw };
     }
+    var elevAdjText = ampM > 0
+      ? "偏移點不是原始座標，高程以原座標高程為基準微調。"
+      : "偏移點高程以原座標高程為基準（微調目前關閉或幅度為 0，未另外調整）。";
 
     if (inp.missing.length){
       return { error: "還沒填好：" + inp.missing.join("、") + "。四個座標都填了就會自動計算。", elev:elev };
@@ -1020,7 +1038,7 @@
       return { error: "起點 A 與終點 B 是同一個座標，兩點之間沒有距離可以劃分，請檢查輸入。", elev:elev };
     }
 
-    var midElev = elevAt(0.5);
+    var midElev = elevAt(0.5, "mid");
     var mid = { n:(A.n+B.n)/2, e:(A.e+B.e)/2, s:dist/2,
                 h:midElev.h, hBase:midElev.base, hTweak:midElev.tweak };
     // 同時多選：每種方式各自產生點，最後合併、去重；某種方式設定有誤時只跳過該項
@@ -1134,30 +1152,34 @@
             : "方位角 " + fmt(oAz, 2) + "°";
         var bases = [];
         if (state.offsetBase === "a" || state.offsetBase === "both")
-          bases.push({ key:"a", name:"起點 A", short:"A", n:A.n, e:A.e, h:hasAH ? A.h : null, t:0,
+          bases.push({ key:"a", name:"起點 A", short:"A", n:A.n, e:A.e, hBase:baseH(0), t:0,
                        travelAz:azAB, prevAz:azAB + 180, nextAz:azAB });
         if (state.offsetBase === "b" || state.offsetBase === "both")
-          bases.push({ key:"b", name:"終點 B", short:"B", n:B.n, e:B.e, h:hasBH ? B.h : null, t:1,
+          bases.push({ key:"b", name:"終點 B", short:"B", n:B.n, e:B.e, hBase:baseH(1), t:1,
                        travelAz:azAB, prevAz:azAB + 180, nextAz:azAB });
         if (state.offsetBase === "mid")
-          bases.push({ key:"mid", name:"中間點", short:"中間點", n:mid.n, e:mid.e, h:mid.h, t:0.5,
+          bases.push({ key:"mid", name:"中間點", short:"中間點", n:mid.n, e:mid.e, hBase:mid.hBase, t:0.5,
                        travelAz:azAB, prevAz:azAB + 180, nextAz:azAB });
 
         push(0, "start");
         if (state.offsetBase === "mid") push(dist/2, "mid");
         push(dist, "end");
-        bases.forEach(function(base){
-          offsetVariants(base, oDist, oAz).forEach(function(v){
+        bases.forEach(function(base, bi){
+          offsetVariants(base, oDist, oAz).forEach(function(v, vi){
             var vRad = v.az * Math.PI / 180;
             var baseS = base.t * dist;
             var sortS = v.group === "prev" ? baseS - Math.abs(v.dist)
                       : v.group === "next" ? baseS + Math.abs(v.dist)
                       : baseS + v.dist * Math.cos((v.az - azAB) * Math.PI / 180);
+            // 偏移點不是原始座標，高程也要調整
+            var tw = base.hBase == null ? 0
+                   : tweakAmount(ph, ampM, base.t, 1 + bi * 7 + vi * 3, true);
             offsetList.push({
               s: Math.abs(v.dist), kind:"offset", t: base.t, sources: [],
               n: base.n + v.dist * Math.cos(vRad), e: base.e + v.dist * Math.sin(vRad),
-              h: base.h, hBase: base.h, hTweak: 0,
-              hProvided: base.key !== "mid" && base.h != null,
+              h: base.hBase == null ? null : base.hBase + tw,
+              hBase: base.hBase, hTweak: tw,
+              hProvided: false,
               baseN: base.n, baseE: base.e, offsetGroup: v.group,
               label: base.short + " 偏移・" + v.dirText,
               shortLabel: base.short + v.shortSuffix,
@@ -1176,13 +1198,13 @@
             (state.offsetBase === "mid"
               ? "中間點的上一點是起點 A、下一點是終點 B。"
               : "起點 A 沒有上一點，往上一點就是沿 B→A 方向往外延伸；終點 B 沒有下一點，往下一點就是沿 A→B 方向往外延伸。") +
-            "偏移距離以絕對值計算，偏移點高程與原座標相同。";
+            "偏移距離以絕對值計算。" + elevAdjText;
         } else if (state.offsetDir === "perp" && state.offsetSide === "both"){
           els.offsetNote.innerHTML =
             "從<b>" + baseNames + "</b>往<b>左右兩側同時</b>偏移 <b>" + fmt(Math.abs(oDist),3) + " m</b>，共 <b>" +
             offsetList.length + " 個</b>偏移點。左側方位角 <b>" + fmt(((azAB - 90) % 360 + 360) % 360,2) +
             "°</b>、右側方位角 <b>" + fmt(((azAB + 90) % 360 + 360) % 360,2) +
-            "°</b>（左／右以面向 A→B 為準，A→B 方位角 " + fmt(azAB,2) + "°）。偏移點高程與原座標相同。";
+            "°</b>（左／右以面向 A→B 為準，A→B 方位角 " + fmt(azAB,2) + "°）。" + elevAdjText;
         } else {
           els.offsetNote.innerHTML =
             "從<b>" + baseNames + "</b>往<b>" + dirText + "</b>偏移 <b>" + fmt(Math.abs(oDist),3) + " m</b>" +
@@ -1190,8 +1212,7 @@
             "，偏移方位角 <b>" + fmt(oAz,2) + "°</b>，座標變化 ΔN <b>" + signed(oDN,3) + " m</b>、ΔE <b>" + signed(oDE,3) + " m</b>。" +
             (state.offsetDir === "perp"
               ? "左／右以面向 A→B 為準（A→B 方位角 " + fmt(azAB,2) + "°）。"
-              : "") +
-            "偏移點高程與原座標相同。";
+              : "") + elevAdjText;
         }
         els.offsetAzRef.textContent = "目前 A→B 方位角 " + fmt(azAB,2) + "°，B→A " + fmt((azAB+180)%360,2) + "°";
       }
@@ -1240,7 +1261,7 @@
 
     var points = merged.map(function(p){
       var t = p.s / dist;
-      var el = elevAt(t);
+      var el = elevAt(t, p.kind);
       return {
         s: p.s,
         sortS: p.s, baseS: p.s, tieRank: 0,
@@ -1315,26 +1336,28 @@
       });
       return best;
     }
-    function elevAt(seg, t, chain){
+    // 只有原始座標（起點／中間原點／終點）不調整；其他所有點都微調
+    function elevAt(seg, t, chain, kind){
       if (!knownH.length) return { h:null, base:null, tweak:0 };
-      var base = baseH(seg, t, chain), tw = 0;
-      if (ampM > 0 && t > 0 && t < 1){
-        var envelope = Math.sin(Math.PI * t);
-        var tg = total > 0 ? chain / total : 0;
-        var raw = 0.7 * Math.sin(2 * Math.PI * ph.f1 * tg + ph.p1) +
-                  0.3 * Math.sin(2 * Math.PI * ph.f2 * tg + ph.p2);
-        tw = Math.max(-ampM, Math.min(ampM, ampM * envelope * raw));
-      }
+      var base = baseH(seg, t, chain);
+      var isOriginal = kind === "start" || kind === "end" || kind === "vertex";
+      var tw = isOriginal ? 0
+             : tweakAmount(ph, ampM, total > 0 ? chain / total : 0, 0, false);
       return { h:base + tw, base:base, tweak:tw };
     }
+    var elevAdjText = ampM > 0
+      ? "偏移點不是原始座標，高程以原點高程為基準微調。"
+      : "偏移點高程以原點高程為基準（微調目前關閉或幅度為 0，未另外調整）。";
     function makePoint(seg, t, kind, label, shortLabel){
       var chain = seg.start + seg.len * t;
-      var el = elevAt(seg, t, chain);
+      var el = elevAt(seg, t, chain, kind);
+      var isOriginal = kind === "start" || kind === "end" || kind === "vertex";
       return {
         s:chain, t:total > 0 ? chain / total : 0, segIdx:seg.i, tLocal:t, kind:kind,
         n:seg.from.n + seg.dN * t, e:seg.from.e + seg.dE * t,
         h:el.h, hBase:el.base, hTweak:el.tweak,
-        hProvided:(t === 0 && !isNaN(seg.from.h)) || (t === 1 && !isNaN(seg.to.h)),
+        hProvided:isOriginal &&
+          ((t === 0 && !isNaN(seg.from.h)) || (t === 1 && !isNaN(seg.to.h))),
         label:label || "", shortLabel:shortLabel || "", sources:[], segLabel:""
       };
     }
@@ -1508,7 +1531,7 @@
           idxs.forEach(function(ci){
             var c = controls[ci], vp = vertexPoint(ci);
             bases.push({ name:(ci === 0 ? "起點 " : ci === controls.length - 1 ? "終點 " : "原點 ") + c.name,
-                         short:c.name, n:c.n, e:c.e, h:vp.h, hProvided:!isNaN(c.h),
+                         short:c.name, n:c.n, e:c.e, hBase:vp.hBase,
                          chain:ci === 0 ? 0 : segments[ci - 1].start + segments[ci - 1].len,
                          travelAz:travelAzAtVertex(ci),
                          prevAz:(ci === 0 ? segments[0].az : segments[ci - 1].az) + 180,
@@ -1525,7 +1548,7 @@
             }
           });
           bases.push({ name:"整條正中間點", short:"正中間", n:mid.n, e:mid.e,
-                       h:mid.h, hProvided:false, chain:total / 2, travelAz:midLoc.seg.az,
+                       hBase:mid.hBase, chain:total / 2, travelAz:midLoc.seg.az,
                        prevAz:midPrevAz, nextAz:midNextAz });
         }
         var dirText = state.offsetDir === "perp"
@@ -1536,16 +1559,21 @@
             : "方位角 " + fmt(fixedAz, 2) + "°";
         controls.forEach(function(c, ci){ list.push(vertexPoint(ci)); });
         if (state.offsetBasePoly === "mid") list.push(midPoint);
-        bases.forEach(function(b){
-          offsetVariants(b, oDist, fixedAz).forEach(function(v){
+        bases.forEach(function(b, bi){
+          offsetVariants(b, oDist, fixedAz).forEach(function(v, vi){
             var rad = v.az * Math.PI / 180;
             var sortS = v.group === "prev" ? b.chain - Math.abs(v.dist)
                       : v.group === "next" ? b.chain + Math.abs(v.dist)
                       : b.chain + v.dist * Math.cos((v.az - b.travelAz) * Math.PI / 180);
+            // 偏移點不是原始座標，高程也要調整
+            var tw = b.hBase == null ? 0
+                   : tweakAmount(ph, ampM, total > 0 ? b.chain / total : 0,
+                                 1 + bi * 7 + vi * 3, true);
             offsetList.push({
               s:Math.abs(v.dist), t:0, kind:"offset", sources:[], segLabel:"",
               n:b.n + v.dist * Math.cos(rad), e:b.e + v.dist * Math.sin(rad),
-              h:b.h, hBase:b.h, hTweak:0, hProvided:b.hProvided,
+              h:b.hBase == null ? null : b.hBase + tw,
+              hBase:b.hBase, hTweak:tw, hProvided:false,
               baseN:b.n, baseE:b.e, offsetGroup:v.group,
               label:b.short + " 偏移・" + v.dirText, shortLabel:b.short + v.shortSuffix,
               distLabel:"偏移 " + fmt(Math.abs(v.dist), 3) + " m",
@@ -1565,12 +1593,12 @@
             (state.offsetBasePoly === "mid"
               ? "正中間點的上一點／下一點方向沿它所在的段（正好落在原點上時，照該原點前後相鄰原點的方向）。"
               : "每個原點朝它前一個原點與後一個原點的方向各偏移一點；起點沒有上一點，往上一點就是沿第一段往外延伸，終點沒有下一點，往下一點就是沿最後一段往外延伸。") +
-            "偏移距離以絕對值計算，偏移點高程與原點相同。";
+            "偏移距離以絕對值計算。" + elevAdjText;
         } else if (state.offsetDir === "perp" && state.offsetSide === "both"){
           els.offsetNote.innerHTML =
             "從" + fromText + "往<b>左右兩側同時</b>偏移 <b>" + fmt(Math.abs(oDist), 3) + " m</b>，共 <b>" +
             offsetList.length + " 個</b>偏移點。左／右以沿整條線行進的方向為準，轉折點取相鄰兩段的平均方向；" +
-            "偏移距離是離原點的實際距離，偏移點高程與原點相同。";
+            "偏移距離是離原點的實際距離。" + elevAdjText;
         } else {
           els.offsetNote.innerHTML =
             "從" + fromText + "往<b>" + dirText + "</b>偏移 <b>" + fmt(Math.abs(oDist), 3) + " m</b>" +
@@ -1579,7 +1607,7 @@
               ? "左／右以沿整條線行進的方向為準，轉折點取相鄰兩段的平均方向；偏移距離是離原點的實際距離。"
               : "每個偏移點的座標變化相同：ΔN <b>" + signed(oDist * Math.cos(fixedAz * Math.PI / 180), 3) +
                 " m</b>、ΔE <b>" + signed(oDist * Math.sin(fixedAz * Math.PI / 180), 3) + " m</b>。") +
-            "偏移點高程與原點相同。";
+            elevAdjText;
         }
         var straightAz = azimuthDeg(base.dN, base.dE);
         els.offsetAzRef.textContent = "起點→終點直線方位角 " + fmt(straightAz, 2) +
@@ -1685,28 +1713,20 @@
 
   function updateElevNote(r){
     var ev = (r && r.elev) || { hasH:false, onlyOne:false, ampValid:true, ampCm:NaN };
-    var offsetSuffix = (hasMode("offset") && selectedModeNames().length > 1 && ev.hasH)
-      ? "偏移點的高程與原座標相同，不另外微調。" : "";
-    if (hasMode("offset") && selectedModeNames().length === 1 && ev.hasH){
-      var fromMid = state.inputMode === "poly"
-        ? state.offsetBasePoly === "mid" : state.offsetBase === "mid";
-      els.elevNote.innerHTML = "偏移模式：偏移點的高程<b>與原座標相同</b>，不另外微調" +
-        (fromMid ? "（從中間點偏移時，用中間點的高程）" : "") + "。";
-      return;
-    }
     if (!ev.hasH){
       els.elevNote.innerHTML = state.inputMode === "poly"
         ? "尚未填高程：在每個原點填入<b>原座標高程 H</b>，新座標就會自動帶高程。每段照該段兩端原高程內插，只填部分原點也可以。"
         : "尚未填高程：在起點 A / 終點 B 填入<b>原座標高程 H</b>，新座標就會自動帶高程。兩端都填照直線內插，只填一端以該高程為基準微調。";
-      els.elevNote.innerHTML += offsetSuffix;
       return;
     }
     if (!ev.ampValid){
-      els.elevNote.innerHTML = "微調幅度請填 <b>0～50</b> 之間的數字（cm），目前先不微調，高程為內插值。" + offsetSuffix;
+      els.elevNote.innerHTML = "微調幅度請填 <b>0～50</b> 之間的數字（cm），目前先不微調，高程為基準值。";
       return;
     }
     var base;
-    if (state.inputMode === "poly"){
+    if (hasMode("offset") && selectedModeNames().length === 1){
+      base = "偏移點不是原始座標，高程以原座標高程為基準";
+    } else if (state.inputMode === "poly"){
       base = ev.knownCount < ev.totalCount
         ? "目前 " + ev.totalCount + " 個原點填了 " + ev.knownCount +
           " 個高程：有填的段照兩端內插，沒填的段以最近的原高程為基準"
@@ -1717,13 +1737,29 @@
         : "新座標高程先在兩端原高程之間線性內插";
     }
     if (state.elevTweak && ev.ampCm > 0){
-      els.elevNote.innerHTML = base + "，再微調 <b>±" + fmt(ev.ampCm, ev.ampCm % 1 ? 1 : 0) +
-        " cm 以內</b>（越靠近" + (state.inputMode === "poly" ? "原點" : "起終點") +
-        "微調越小，" + (state.inputMode === "poly" ? "每個原點" : "起終點") +
-        "原高程不動）。清單 H 下方橘字是每點實際微調量，不滿意可按「換一組微調」。" + offsetSuffix;
+      els.elevNote.innerHTML = base +
+        "，<b>所有非原始座標都會微調 ±" + fmt(ev.ampCm, ev.ampCm % 1 ? 1 : 0) +
+        " cm 以內</b>（內插點、中間點、偏移點每點都實際調整，不會跟基準值一模一樣；" +
+        "只有原始座標的原高程不動）。清單 H 下方橘字是每點實際微調量，不滿意可按「換一組微調」。";
     } else {
-      els.elevNote.innerHTML = base + "，微調已關閉，高程就是內插值，不另外調整。" + offsetSuffix;
+      els.elevNote.innerHTML = base + "，目前微調" +
+        (state.elevTweak ? "幅度為 0" : "已關閉") +
+        "，非原始座標的高程就是基準值，不另外調整；要每點都調整，請開啟微調並設定大於 0 的幅度。";
     }
+  }
+
+  function isOriginalPoint(p){
+    return p.kind === "start" || p.kind === "end" || p.kind === "vertex";
+  }
+  // 目前要顯示／複製的點：隱藏原始點時排除起點、終點與中間原點，
+  // 編號照顯示的點依序重新排列（displayIdx），複製與 CSV 用同一份。
+  function visiblePoints(){
+    var list = state.hideOriginals
+      ? state.points.filter(function(p){ return !isOriginalPoint(p); })
+      : state.points.slice();
+    state.points.forEach(function(p, i){ p.origIndex = i; p.displayIdx = null; });
+    list.forEach(function(p, i){ p.displayIdx = i + 1; });
+    return list;
   }
 
   function render(){
@@ -1796,12 +1832,15 @@
     }
 
     var modeNames = selectedModeNames();
+    var visible = visiblePoints();
+    var hiddenCount = r.points.length - visible.length;
     els.countPill.textContent = (modeNames.length > 1 ? modeNames.join("＋") + "・" : "") +
-      r.points.length + " 點";
+      visible.length + " 點" +
+      (hiddenCount > 0 ? "（已隱藏 " + hiddenCount + " 個原始點）" : "");
     els.distHead.textContent = (hasMode("offset") && modeNames.length === 1) ? "距離 (m)"
       : (r.poly ? "累計里程 (m)" : "距起點 (m)");
     els.resultHint.textContent = (hasMode("offset") && modeNames.length === 1)
-      ? "編號依點沿線的順序排列，紫色列是偏移出的新座標、排在所屬原點的前後相應位置，「距離」是它離原座標的偏移距離；偏移點高程與原座標相同。"
+      ? "編號依點沿線的順序排列，紫色列是偏移出的新座標、排在所屬原點的前後相應位置，「距離」是它離原座標的偏移距離；偏移點不是原始座標，高程以原座標高程為基準微調。"
       : hasMode("offset")
         ? "編號依點沿線的順序排列（" + (r.poly ? "累計里程" : "距起點") +
           "），紫色列是偏移點、依沿線位置排進清單，距離欄寫「偏移 X m」；備註標明每個點是哪種劃分方式算出來的，重疊的點只列一次。"
@@ -1811,14 +1850,22 @@
           : (r.poly
             ? "編號只依點沿線的順序排列；「累計里程」是從第一個原點沿整條線走到該點的距離，備註標明它在哪一段；「高程 H」下方橘字是該點相對內插值的實際微調量。"
             : "編號只依點沿線的順序排列；「距起點」是沿 A→B 直線離起點 A 的距離；「高程 H」下方橘字是該點相對內插值的實際微調量。");
+    if (state.hideOriginals){
+      els.resultHint.textContent += hiddenCount > 0
+        ? "原始點已隱藏，複製整表、座標清單與 CSV 都不含原始點，編號照顯示的點依序排列。"
+        : "已開啟隱藏原始點，目前清單裡本來就沒有原始點。";
+    }
 
-    if (!r.points.length){
+    if (!visible.length){
       els.rows.innerHTML = '<div class="empty">' + (r.error
         ? "修正上面的設定後，這裡會列出算出的新座標。"
-        : "目前設定下沒有產生任何點。<br>可以打開包含原點／中間點的開關，或改小間距。") + '</div>';
+        : (r.points.length && state.hideOriginals
+          ? "原始點已隱藏，目前沒有非原始座標可顯示。<br>可以關閉「隱藏原始點」，或改小間距產生新座標。"
+          : "目前設定下沒有產生任何點。<br>可以打開包含原點／中間點的開關，或改小間距。")) + '</div>';
     } else {
       var html = "";
-      r.points.forEach(function(p, i){
+      visible.forEach(function(p){
+        var i = p.origIndex;
         var label = escHtml(kindLabel(p));
         var hCell;
         if (p.h == null){
@@ -1829,7 +1876,7 @@
           else if (Math.abs(p.hTweak) >= 0.0005)
             sub = '<small class="tweak">微調 ' + signed(p.hTweak, 3) + ' m</small>';
           else sub = '<small class="tweak plain">' +
-            (r.elev && r.elev.onlyOne ? '基準高程' : '內插值') + '</small>';
+            ((r.elev && r.elev.onlyOne) || p.kind === "offset" ? '基準高程' : '內插值') + '</small>';
           hCell = '<span class="coord"><span class="axis">H</span>' +
                   fmt(p.h, state.decimals) + sub + '</span>';
         }
@@ -1838,7 +1885,7 @@
             (p.kind === "vertex" ? " is-vertex" : "") +
             (p.kind === "offset" ? " is-offset" : "") +
             (i === state.selected ? " selected" : "") + '" data-row="' + i + '">' +
-            '<span class="idx"><span class="dot" style="background:' + dotColor(p) + '"></span>P' + p.idx + '</span>' +
+            '<span class="idx"><span class="dot" style="background:' + dotColor(p) + '"></span>P' + p.displayIdx + '</span>' +
             '<span class="dist">' + (p.distLabel || (fmt(p.s,3) + ' m')) + '</span>' +
             '<span class="coords-cell">' +
               '<span class="coord"><span class="axis">N</span>' + fmt(p.n, state.decimals) + '</span>' +
@@ -1846,7 +1893,7 @@
               hCell +
             '</span>' +
             '<span class="tag-cell">' + (label ? '<span class="' + kindClass(p) + '">' + label + '</span>' : '') + '</span>' +
-            '<button type="button" class="row-copy" data-copy="' + i + '" aria-label="複製 P' + p.idx + ' 座標" title="複製這個點">⧉</button>' +
+            '<button type="button" class="row-copy" data-copy="' + i + '" aria-label="複製 P' + p.displayIdx + ' 座標" title="複製這個點">⧉</button>' +
           '</div>';
       });
       els.rows.innerHTML = html;
@@ -1980,7 +2027,9 @@
                  : "var(--teal)";
       svg += '<circle data-pt="' + i + '" cx="' + X(p.e) + '" cy="' + Y(p.n) + '" r="' + rad + '"' +
              ' fill="' + fill + '" stroke="' + stroke + '" stroke-width="3" style="cursor:pointer">' +
-             '<title>P' + p.idx + '　N ' + fmt(p.n, state.decimals) + '，E ' + fmt(p.e, state.decimals) +
+             '<title>' + (p.displayIdx ? 'P' + p.displayIdx
+               : (isOriginalPoint(p) ? '原始點（已隱藏）' : 'P' + p.idx)) +
+             '　N ' + fmt(p.n, state.decimals) + '，E ' + fmt(p.e, state.decimals) +
              (p.h != null ? '，H ' + fmt(p.h, state.decimals) : '') + '</title></circle>';
       if (i === state.selected){
         svg += '<circle cx="' + X(p.e) + '" cy="' + Y(p.n) + '" r="' + (rad + 7) + '" fill="none" stroke="var(--orange)" stroke-width="2.5" stroke-dasharray="5 4"/>';
@@ -2012,8 +2061,8 @@
     return fmt(p.n, state.decimals) + ", " + fmt(p.e, state.decimals) +
       (p.h != null ? ", " + fmt(p.h, state.decimals) : "");
   }
-  function hasAnyH(){
-    return state.points.some(function(p){ return p.h != null; });
+  function hasAnyH(list){
+    return list.some(function(p){ return p.h != null; });
   }
   $("copyMidBtn").addEventListener("click", function(){
     var r = state.result;
@@ -2024,11 +2073,12 @@
              (r.mid.h != null ? "（含高程）" : ""));
   });
   $("copyTableBtn").addEventListener("click", function(){
-    if (!state.points.length){ toast("目前沒有可複製的點"); return; }
-    var withH = hasAnyH();
+    var list = visiblePoints();
+    if (!list.length){ toast(state.hideOriginals ? "原始點已隱藏，目前沒有可複製的點" : "目前沒有可複製的點"); return; }
+    var withH = hasAnyH(list);
     var lines = ["編號\t" + els.distHead.textContent.replace(" (m)", "(m)") + "\tN\tE" + (withH ? "\t高程H(m)\t微調(m)" : "") + "\t備註"];
-    state.points.forEach(function(p){
-      lines.push("P" + p.idx + "\t" + fmt(p.s,3) + "\t" + fmt(p.n,state.decimals) +
+    list.forEach(function(p){
+      lines.push("P" + p.displayIdx + "\t" + fmt(p.s,3) + "\t" + fmt(p.n,state.decimals) +
                  "\t" + fmt(p.e,state.decimals) +
                  (withH ? "\t" + fmt(p.h,state.decimals) + "\t" + (p.hTweak < 0 ? "-" : "+") + fmt(Math.abs(p.hTweak),3) : "") +
                  "\t" + kindLabel(p));
@@ -2036,21 +2086,23 @@
     copyText(lines.join("\n"), "已複製整表，可直接貼到 Excel");
   });
   $("copyListBtn").addEventListener("click", function(){
-    if (!state.points.length){ toast("目前沒有可複製的點"); return; }
-    var lines = state.points.map(function(p){
+    var list = visiblePoints();
+    if (!list.length){ toast(state.hideOriginals ? "原始點已隱藏，目前沒有可複製的點" : "目前沒有可複製的點"); return; }
+    var lines = list.map(function(p){
       var label = kindLabel(p);
-      return "P" + p.idx + (label ? "（" + label + "）" : "") + "　N " +
+      return "P" + p.displayIdx + (label ? "（" + label + "）" : "") + "　N " +
              fmt(p.n,state.decimals) + "，E " + fmt(p.e,state.decimals) +
              (p.h != null ? "，H " + fmt(p.h,state.decimals) : "");
     });
     copyText(lines.join("\n"), "已複製座標清單，可貼到 LINE");
   });
   $("downloadBtn").addEventListener("click", function(){
-    if (!state.points.length){ toast("目前沒有可下載的點"); return; }
-    var withH = hasAnyH();
+    var list = visiblePoints();
+    if (!list.length){ toast(state.hideOriginals ? "原始點已隱藏，目前沒有可下載的點" : "目前沒有可下載的點"); return; }
+    var withH = hasAnyH(list);
     var lines = ["編號," + els.distHead.textContent.replace(" (m)", "(m)") + ",N,E" + (withH ? ",高程H(m),微調(m)" : "") + ",備註"];
-    state.points.forEach(function(p){
-      lines.push("P" + p.idx + "," + fmt(p.s,3) + "," + fmt(p.n,state.decimals) +
+    list.forEach(function(p){
+      lines.push("P" + p.displayIdx + "," + fmt(p.s,3) + "," + fmt(p.n,state.decimals) +
                  "," + fmt(p.e,state.decimals) +
                  (withH ? "," + fmt(p.h,state.decimals) + "," + (p.hTweak < 0 ? "-" : "+") + fmt(Math.abs(p.hTweak),3) : "") +
                  "," + kindLabel(p));
@@ -2070,7 +2122,7 @@
     var btn = ev.target.closest("[data-copy]");
     if (btn){
       var p = state.points[Number(btn.getAttribute("data-copy"))];
-      if (p) copyText(pointLine(p), "已複製 P" + p.idx + "：" + pointLine(p));
+      if (p) copyText(pointLine(p), "已複製 P" + (p.displayIdx || p.idx) + "：" + pointLine(p));
       return;
     }
     var row = ev.target.closest("[data-row]");
@@ -2454,6 +2506,7 @@
     toast(state.result && state.result.elev && state.result.elev.hasH
       ? "已換一組高程微調" : "先填原座標高程 H，微調才會生效");
   });
+  wireToggle("toggleHideOriginals", "hideOriginals");
   wireToggle("toggleEnds", "includeEnds");
   wireToggle("toggleMid", "includeMid");
   wireToggle("toggleFromEnd", "fromEnd");
