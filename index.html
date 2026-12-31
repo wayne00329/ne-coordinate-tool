@@ -759,7 +759,8 @@
     多點連線：先照順序連成一條折線，每段各自線性內插，清單的「累計里程」是從第一個原點沿整條線走到該點的距離；
     定距可選每段重新起算，或沿整條累計里程連續排點；等分與中間點是每段各自劃分；
     全部原點垂直偏移時，轉折點以相鄰兩段的平均行進方向取垂直方向，偏移距離仍是離原點的實際距離；往上一點／下一點偏移時，每個原點朝它前後相鄰原點的方向各偏移一點（兩側同時時），起點與終點缺的那一側沿線往外延伸。
-    同時選多種劃分方式時，各方式算出的點合併成一份清單，位置重疊的點只列一次，備註會標明是哪幾種方式算出來的；偏移點列在線上的點之後。
+    同時選多種劃分方式時，各方式算出的點合併成一份清單，位置重疊的點只列一次，備註會標明是哪幾種方式算出來的。
+    編號（P1、P2、…）只依點沿線的順序排列，跟選了哪種劃分方式無關：偏移點依它沿線的位置排進清單，往上一點的排在原點之前、往下一點的排在原點之後，左右偏移排在所屬原點之後，不另外集中列在最後；複製與 CSV 的順序和編號相同。
   </p>
 </main>
 
@@ -879,6 +880,30 @@
     }
     variants.forEach(function(v){ v.az = ((v.az % 360) + 360) % 360; });
     return variants;
+  }
+  // 編號依點沿線的順序排列：每個點帶 sortS（沿線位置）排序，
+  // 偏移點依它沿線的位置排進清單，不另外集中列在最後。
+  // 同一位置時先比所屬原點的沿線位置，再比 tieRank（原點本身在左右偏移之前）。
+  function offsetTieRank(group){
+    if (group === "left") return 1;
+    if (group === "right") return 2;
+    if (group === "prev") return 0;
+    return 1;
+  }
+  function comparePointOrder(a, b){
+    var d = (a.sortS != null ? a.sortS : a.s) - (b.sortS != null ? b.sortS : b.s);
+    if (Math.abs(d) > 1e-9) return d;
+    d = (a.baseS != null ? a.baseS : a.s) - (b.baseS != null ? b.baseS : b.s);
+    if (Math.abs(d) > 1e-9) return d;
+    d = (a.tieRank || 0) - (b.tieRank || 0);
+    if (d) return d;
+    return (a.seq || 0) - (b.seq || 0);
+  }
+  function orderPoints(points){
+    points.forEach(function(p, i){ p.seq = i; });
+    points.sort(comparePointOrder);
+    points.forEach(function(p, i){ p.idx = i + 1; });
+    return points;
   }
   function toDms(deg){
     var d = Math.floor(deg);
@@ -1124,6 +1149,10 @@
         bases.forEach(function(base){
           offsetVariants(base, oDist, oAz).forEach(function(v){
             var vRad = v.az * Math.PI / 180;
+            var baseS = base.t * dist;
+            var sortS = v.group === "prev" ? baseS - Math.abs(v.dist)
+                      : v.group === "next" ? baseS + Math.abs(v.dist)
+                      : baseS + v.dist * Math.cos((v.az - azAB) * Math.PI / 180);
             offsetList.push({
               s: Math.abs(v.dist), kind:"offset", t: base.t, sources: [],
               n: base.n + v.dist * Math.cos(vRad), e: base.e + v.dist * Math.sin(vRad),
@@ -1132,7 +1161,8 @@
               baseN: base.n, baseE: base.e, offsetGroup: v.group,
               label: base.short + " 偏移・" + v.dirText,
               shortLabel: base.short + v.shortSuffix,
-              distLabel: "偏移 " + fmt(Math.abs(v.dist),3) + " m"
+              distLabel: "偏移 " + fmt(Math.abs(v.dist),3) + " m",
+              sortS: sortS, baseS: baseS, tieRank: offsetTieRank(v.group)
             });
           });
         });
@@ -1213,6 +1243,7 @@
       var el = elevAt(t);
       return {
         s: p.s,
+        sortS: p.s, baseS: p.s, tieRank: 0,
         t: t,
         kind: p.kind,
         sources: sortSources(p.sources.slice()),
@@ -1223,7 +1254,7 @@
       };
     });
     offsetList.forEach(function(p){ points.push(p); });
-    points.forEach(function(p, idx){ p.idx = idx + 1; });
+    orderPoints(points);
 
     return { A:A, B:B, dN:dN, dE:dE, dist:dist, mid:mid, points:points, elev:elev,
              error: errors.length ? errors.join(" ") : null };
@@ -1478,6 +1509,7 @@
             var c = controls[ci], vp = vertexPoint(ci);
             bases.push({ name:(ci === 0 ? "起點 " : ci === controls.length - 1 ? "終點 " : "原點 ") + c.name,
                          short:c.name, n:c.n, e:c.e, h:vp.h, hProvided:!isNaN(c.h),
+                         chain:ci === 0 ? 0 : segments[ci - 1].start + segments[ci - 1].len,
                          travelAz:travelAzAtVertex(ci),
                          prevAz:(ci === 0 ? segments[0].az : segments[ci - 1].az) + 180,
                          nextAz:ci === controls.length - 1 ? segments[segments.length - 1].az : segments[ci].az });
@@ -1493,7 +1525,7 @@
             }
           });
           bases.push({ name:"整條正中間點", short:"正中間", n:mid.n, e:mid.e,
-                       h:mid.h, hProvided:false, travelAz:midLoc.seg.az,
+                       h:mid.h, hProvided:false, chain:total / 2, travelAz:midLoc.seg.az,
                        prevAz:midPrevAz, nextAz:midNextAz });
         }
         var dirText = state.offsetDir === "perp"
@@ -1507,13 +1539,17 @@
         bases.forEach(function(b){
           offsetVariants(b, oDist, fixedAz).forEach(function(v){
             var rad = v.az * Math.PI / 180;
+            var sortS = v.group === "prev" ? b.chain - Math.abs(v.dist)
+                      : v.group === "next" ? b.chain + Math.abs(v.dist)
+                      : b.chain + v.dist * Math.cos((v.az - b.travelAz) * Math.PI / 180);
             offsetList.push({
               s:Math.abs(v.dist), t:0, kind:"offset", sources:[], segLabel:"",
               n:b.n + v.dist * Math.cos(rad), e:b.e + v.dist * Math.sin(rad),
               h:b.h, hBase:b.h, hTweak:0, hProvided:b.hProvided,
               baseN:b.n, baseE:b.e, offsetGroup:v.group,
               label:b.short + " 偏移・" + v.dirText, shortLabel:b.short + v.shortSuffix,
-              distLabel:"偏移 " + fmt(Math.abs(v.dist), 3) + " m"
+              distLabel:"偏移 " + fmt(Math.abs(v.dist), 3) + " m",
+              sortS:sortS, baseS:b.chain, tieRank:offsetTieRank(v.group)
             });
           });
         });
@@ -1586,14 +1622,17 @@
       }
       merged.push(pt);
     });
-    merged.forEach(function(pt){ sortSources(pt.sources); });
+    merged.forEach(function(pt){
+      sortSources(pt.sources);
+      pt.sortS = pt.s; pt.baseS = pt.s; pt.tieRank = 0;
+    });
     var points = merged.concat(offsetList);
     if (points.length > 6000){
       base.points = [];
       base.error = "選的劃分方式加起來會產生超過 6000 個點，清單會太長，請改大間距、改小等分段數，或先關掉其中一種方式。";
       return base;
     }
-    points.forEach(function(pt, idx){ pt.idx = idx + 1; });
+    orderPoints(points);
     base.points = points;
     base.error = errors.length ? errors.join(" ") : null;
     return base;
@@ -1762,16 +1801,16 @@
     els.distHead.textContent = (hasMode("offset") && modeNames.length === 1) ? "距離 (m)"
       : (r.poly ? "累計里程 (m)" : "距起點 (m)");
     els.resultHint.textContent = (hasMode("offset") && modeNames.length === 1)
-      ? "紫色列是偏移出的新座標，「距離」是它離原座標的偏移距離；偏移點高程與原座標相同。"
+      ? "編號依點沿線的順序排列，紫色列是偏移出的新座標、排在所屬原點的前後相應位置，「距離」是它離原座標的偏移距離；偏移點高程與原座標相同。"
       : hasMode("offset")
-        ? "清單先列線上的點（" + (r.poly ? "累計里程" : "距起點") +
-          "），紫色列是偏移點，距離欄寫「偏移 X m」；備註標明每個點是哪種劃分方式算出來的，重疊的點只列一次。"
+        ? "編號依點沿線的順序排列（" + (r.poly ? "累計里程" : "距起點") +
+          "），紫色列是偏移點、依沿線位置排進清單，距離欄寫「偏移 X m」；備註標明每個點是哪種劃分方式算出來的，重疊的點只列一次。"
         : modeNames.length > 1
-          ? "「" + (r.poly ? "累計里程" : "距起點") +
+          ? "編號只依點沿線的順序排列，跟選了哪種劃分方式無關；「" + (r.poly ? "累計里程" : "距起點") +
             "」是沿線走到該點的距離；備註標明每個點是哪種劃分方式算出來的，重疊的點只列一次。「高程 H」下方橘字是該點相對內插值的實際微調量。"
           : (r.poly
-            ? "「累計里程」是從第一個原點沿整條線走到該點的距離，備註標明它在哪一段；「高程 H」下方橘字是該點相對內插值的實際微調量。"
-            : "「距起點」是沿 A→B 直線離起點 A 的距離；「高程 H」下方橘字是該點相對內插值的實際微調量。");
+            ? "編號只依點沿線的順序排列；「累計里程」是從第一個原點沿整條線走到該點的距離，備註標明它在哪一段；「高程 H」下方橘字是該點相對內插值的實際微調量。"
+            : "編號只依點沿線的順序排列；「距起點」是沿 A→B 直線離起點 A 的距離；「高程 H」下方橘字是該點相對內插值的實際微調量。");
 
     if (!r.points.length){
       els.rows.innerHTML = '<div class="empty">' + (r.error
